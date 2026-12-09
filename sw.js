@@ -1,6 +1,6 @@
-const CACHE='starfall-courier-650af074f1b6';
+const CACHE='starfall-courier-41ac7804d47d';
 const ROOT=new URL('./',self.location.href);
-const ASSETS=["assets/index-C2PpURbE.js","assets/index-Dr94e2jk.css","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest"];
+const ASSETS=["assets/index-2ZRbcKU9.css","assets/index-B8PWLOP-.js","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest"];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
 const cache=await caches.open(CACHE);
 await cache.addAll(ASSETS.map(path=>new Request(new URL(path,ROOT),{cache:'reload'})));
