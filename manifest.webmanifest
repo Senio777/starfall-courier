@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "星夜邮差 · Starfall Courier",
+  "short_name": "星夜邮差",
+  "lang": "zh-CN",
+  "description": "收集星光、点亮灯塔，在三分钟的夜行里送出最后一封信。原创单机小游戏。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#10252b",
+  "theme_color": "#10252b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

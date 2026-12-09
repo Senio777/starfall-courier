@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10252b">
+  <meta name="description" content="做一位星夜邮差，在黎明前点亮三座灯塔。原创竖屏单机生存小游戏，单指操作，离线可玩。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="星夜邮差">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" href="./icons/icon-192.png">
+  <title>星夜邮差 · Starfall Courier</title>
+  <script type="module" crossorigin src="./assets/index-C2PpURbE.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Dr94e2jk.css">
+</head>
+<body>
+  <main id="game-shell">
+    <div id="world" aria-label="星夜草地游戏场景"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <header class="masthead" id="masthead"><span class="edition">✧ NIGHT POST <i>/</i> 001</span><button class="quiet-button" id="install-open">添加到手机 ↗</button></header>
+    <section class="hud" id="hud" hidden aria-label="游戏状态">
+      <div class="hud-top"><div><div class="hearts" id="hearts" aria-label="生命"></div><div class="run-meta"><span id="timer">03:00</span><span class="meta-dot">·</span><span id="cargo">✦ 0</span><span id="aegis-status" class="aegis-status" hidden>⬡ 护灯就绪</span></div></div><button class="round-button" id="pause-button" aria-label="暂停游戏">Ⅱ</button></div>
+      <div class="mission"><div class="mission-icon">✉</div><div><strong id="objective">收集星光 · 0/8</strong><span id="objective-detail">靠近星光即可拾取</span></div><span id="beacon-count">0/3</span></div>
+      <div class="boss-bar" id="boss-bar" hidden><div><span>夜巡者</span><span id="boss-hp"></span></div><progress id="boss-progress" max="390" value="390"></progress></div>
+      <div class="combo-meter" id="combo-meter" hidden aria-label="连杀加成"><span id="combo-count">✦ 2 连击</span><i><b id="combo-fill"></b></i><small id="combo-reward">再连杀 3 次，额外 +2 星光</small></div>
+      <div class="direction" id="direction" aria-hidden="true"><span id="direction-arrow">➤</span><small id="direction-distance"></small></div>
+      <div class="bottom-hud"><div class="level-wrap"><span id="level">LV. 1</span><div class="xp-track"><i id="xp-fill"></i></div><span id="upgrade-icons"></span></div><div class="controls"><span class="move-hint" id="move-hint"><span>◎</span> 拖动任意空白处移动</span><button class="dash-button" id="dash-button" aria-label="闪避"><span>➶</span><small id="dash-label">闪避</small></button></div></div>
+      <div class="toast" id="toast" role="status"></div>
+    </section>
+    <div class="joystick" id="joystick" hidden aria-hidden="true"><div id="joystick-knob"></div></div>
+    <section class="menu-overlay" id="menu">
+      <div class="menu-content"><div class="pretitle"><span></span> 一场送给夜晚的小小冒险</div><h1>星夜<span>邮差</span><em>STARFALL COURIER</em></h1><p class="tagline">收集散落的星光，<br>把最后一封信，送到天亮。</p><div class="game-tags"><span>单指操作</span><b>✧</b><span>3 分钟一局</span><b>✧</b><span>离线单机</span></div><button class="primary-button" id="start-button"><span>开启今夜的旅程</span><span>↗</span></button><button class="resume-button" id="resume-button" hidden>继续上一次的夜行 →</button><div class="menu-links"><button id="workshop-open">邮局工坊 <span class="stamp-amount" id="menu-stamps">✦ 0</span></button><span>·</span><button id="how-open">怎么玩</button><span>·</span><button id="reference-open">灵感手记</button><span>·</span><button id="sound-button">声音：开</button></div><div class="footer-note"><span id="pwa-status">原创试玩 · v0.1</span><span id="best-score">尚无投递记录</span></div></div>
+    </section>
+    <section class="screen-overlay" id="pause-screen" hidden><div class="pause-card"><div class="small-label">TAKE A BREATH</div><h2>夜色会等你</h2><p>旅程已暂停，星光也停在这一刻。</p><button class="primary-button" id="continue-button">继续送信 <span>→</span></button><button class="secondary-button" id="back-menu">保存并回到起点</button></div></section>
+    <section class="screen-overlay" id="upgrade-screen" hidden><div class="upgrade-content"><div class="small-label" id="upgrade-level">LEVEL 2</div><h2>让星光，成为你的力量</h2><p>选一份夜晚的礼物，旅程已暂停。</p><div class="upgrade-options" id="upgrade-options"></div></div></section>
+    <section class="screen-overlay result-screen" id="result-screen" hidden><div class="result-card"><div class="result-mark" id="result-mark">✧</div><div class="small-label" id="result-label">NIGHT DELIVERY</div><h2 id="result-title">星光已送达</h2><p id="result-copy"></p><div class="result-stats"><div><strong id="result-beacons">0</strong><span>点亮灯塔</span></div><div><strong id="result-kills">0</strong><span>驱散夜兽</span></div><div><strong id="result-time">0:00</strong><span>夜行时间</span></div></div><div class="earnings" id="result-earnings" role="status"></div><div class="build-summary" id="build-summary"></div><button class="primary-button" id="replay-button">带着成长再出发 <span>↗</span></button><button class="secondary-button" id="result-workshop">去邮局工坊强化</button><button class="secondary-button" id="result-menu">回到起点</button></div></section>
+    <dialog id="info-dialog"><button class="dialog-close" id="dialog-close" aria-label="关闭">×</button><div id="info-content"></div></dialog>
+    <noscript>请开启 JavaScript 来游玩星夜邮差。</noscript>
+  </main>
+</body>
+</html>
