@@ -1,7 +1,7 @@
 const ROOT=new URL('./',self.location.href);
 const PREFIX='starfall-courier-'+encodeURIComponent(ROOT.pathname)+'-';
-const CACHE=PREFIX+'bc10ee4f4ce3';
-const ASSETS=["assets/index-BpZ0g25A.css","assets/index-jYaeiDd2.js","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest"];
+const CACHE=PREFIX+'e85d30de5146';
+const ASSETS=["assets/index-BpZ0g25A.css","assets/index-DnCUMk9a.js","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest"];
 const URLS=ASSETS.map(path=>new URL(path,ROOT).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
 try{const cache=await caches.open(CACHE);
