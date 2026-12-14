@@ -1,18 +1,29 @@
-const CACHE='starfall-courier-31adc391303e';
 const ROOT=new URL('./',self.location.href);
-const ASSETS=["assets/index-DORx3zh3.css","assets/index-DuvWqSYO.js","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest"];
+const PREFIX='starfall-courier-'+encodeURIComponent(ROOT.pathname)+'-';
+const CACHE=PREFIX+'e88361186103';
+const ASSETS=["assets/index-CFpgeouj.css","assets/index-CIimwniw.js","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest"];
+const URLS=ASSETS.map(path=>new URL(path,ROOT).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
-const cache=await caches.open(CACHE);
-await cache.addAll(ASSETS.map(path=>new Request(new URL(path,ROOT),{cache:'reload'})));
+try{const cache=await caches.open(CACHE);
+await cache.addAll(URLS.map(url=>new Request(url,{cache:'reload'})));
+}catch(error){await caches.delete(CACHE);throw error;}
 await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
-await Promise.all((await caches.keys()).filter(key=>key.startsWith('starfall-courier-')&&key!==CACHE).map(key=>caches.delete(key)));
+await Promise.all((await caches.keys()).filter(key=>key.startsWith(PREFIX)&&key!==CACHE).map(key=>caches.delete(key)));
 await self.clients.claim();})()));
+self.addEventListener('message',event=>{
+if(event.data?.type!=='STARFALL_CACHE_STATUS'||!event.ports?.[0])return;
+event.waitUntil((async()=>{
+let ready=false;
+try{const cache=await caches.open(CACHE);ready=URLS.length>0&&(await Promise.all(URLS.map(url=>cache.match(url)))).every(Boolean);}catch{}
+event.ports[0].postMessage({type:'STARFALL_CACHE_STATUS',ready,version:CACHE});
+})());
+});
 self.addEventListener('fetch',event=>{
 const r=event.request,u=new URL(r.url);
 if(r.method!=='GET'||u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname))return;
 if(r.mode==='navigate'&&(u.pathname===ROOT.pathname||u.pathname===new URL('index.html',ROOT).pathname)){
-event.respondWith((async()=>await caches.match(new URL('index.html',ROOT))||fetch(r))());
-}else if(ASSETS.some(path=>new URL(path,ROOT).href===u.href)){
-event.respondWith((async()=>await caches.match(r)||fetch(r))());}
+event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(new URL('index.html',ROOT))||fetch(r);})());
+}else{const asset=URLS.find(url=>new URL(url).pathname===u.pathname);
+if(asset)event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(asset)||fetch(r);})());}
 });
