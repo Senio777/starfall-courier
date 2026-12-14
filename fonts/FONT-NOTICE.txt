@@ -1,0 +1,28 @@
+Starfall Serif SC - application subset of Noto Serif SC
+
+Upstream: Noto Serif SC, Version 2.003-H1
+Copyright 2012 Google Inc. All Rights Reserved.
+Font metadata copyright: (c) 2017-2024 Adobe (http://www.adobe.com/).
+Licensed under the SIL Open Font License, Version 1.1.
+The complete license is provided in OFL-Noto-Serif-SC.txt.
+
+Official source:
+https://github.com/google/fonts/blob/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf
+Official license:
+https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt
+
+Modifications for Starfall Courier on 2026-12-14:
+- Subset to the application's existing Chinese, Latin and punctuation characters.
+- Instantiate the weight axis at 400, retaining the source's glyph hinting.
+- Keep horizontal layout features; remove unused vertical typography variants.
+- Rename the modified font to Starfall Serif SC and encode it as WOFF2.
+
+Coverage: 658 Chinese characters; 787 Unicode mappings; 810 glyphs.
+File: starfall-serif-sc-a082b85f2f.woff2
+Size: 131468 bytes
+SHA-256: a082b85f2f04e2103ca6754c2c3607d6389b97b38bbfd365a0a2a1ec872807b3
+Upstream TTF SHA-256:
+050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9
+
+The font is served locally and works from the application's offline cache.
+No Google Fonts or other external font requests are made by the application.

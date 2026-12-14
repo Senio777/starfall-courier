@@ -1,11 +1,22 @@
 const ROOT=new URL('./',self.location.href);
 const PREFIX='starfall-courier-'+encodeURIComponent(ROOT.pathname)+'-';
-const CACHE=PREFIX+'fd42bf471208';
-const ASSETS=["assets/index-D_E-SE26.css","assets/index-LXAEtfcR.js","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest"];
+const CACHE=PREFIX+'89420cc660fe';
+const ASSETS=["assets/index-DFF1LAE-.css","assets/index-DzGTSJBY.js","assets/phaser-DFK5Ua9d.js","fonts/FONT-NOTICE.txt","fonts/OFL-Noto-Serif-SC.txt","fonts/starfall-serif-sc-a082b85f2f.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest"];
 const URLS=ASSETS.map(path=>new URL(path,ROOT).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
 try{const cache=await caches.open(CACHE);
-await cache.addAll(URLS.map(url=>new Request(url,{cache:'reload'})));
+const previous=await Promise.all((await caches.keys()).filter(key=>key.startsWith(PREFIX)&&key!==CACHE).map(key=>caches.open(key)));
+const immutable=path=>(path.startsWith('assets/')&&/[-][A-Za-z0-9_-]{8}[.](js|css)$/.test(path))||(path.startsWith('fonts/')&&/[-][0-9a-f]{10}[.]woff2$/.test(path));
+const missing=[];
+for(let i=0;i<URLS.length;i++){
+const url=URLS[i];let reused=false;
+if(immutable(ASSETS[i]))for(const old of previous){
+const response=await old.match(url);
+if(response&&response.ok){await cache.put(url,response);reused=true;break;}
+}
+if(!reused)missing.push(new Request(url,{cache:'reload'}));
+}
+await cache.addAll(missing);
 }catch(error){await caches.delete(CACHE);throw error;}
 await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
