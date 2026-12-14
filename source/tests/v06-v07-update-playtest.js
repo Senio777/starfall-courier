@@ -1,0 +1,62 @@
+async (page) => {
+  const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, acceptDownloads: true });
+  let app = await context.newPage();
+  const errors = [], checks = [], SAVE = 'starfall-courier-run-v1', METRICS = 'starfall-courier-metrics-v1';
+  const legacyKeys = [SAVE, 'starfall-courier-best-v1', 'starfall-courier-progression-v1', 'starfall-courier-career-v1', 'starfall-courier-nightbook-v1'];
+  const check = (condition, message) => { if (!condition) throw new Error(message); };
+  app.on('pageerror', error => errors.push(error.message)); app.on('dialog', dialog => dialog.accept());
+  try {
+    await app.request.post('http://127.0.0.1:4184/__release?next=false');
+    await app.goto('http://127.0.0.1:4184/');
+    await app.waitForFunction(() => document.querySelector('.edition').textContent.includes('006') && document.querySelector('#pwa-status').textContent.includes('离线就绪'));
+    await app.locator('#start-button').tap();
+    await app.evaluate(() => window.__starfall.offerUpgradeCards({ id: 'chain', rarity: 'rare' }, { id: 'aegis', rarity: 'legendary' }, { id: 'comet', rarity: 'mythic' }));
+    const oldEngine = await app.locator('link[rel="modulepreload"]').getAttribute('href');
+    const old = await app.evaluate(keys => ({ values: Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])) }), legacyKeys);
+    const oldRun = JSON.parse(old.values[SAVE]).state;
+    const legacyBackup = { schema: 'starfall-courier-backup', version: 3, exportedAt: new Date().toISOString(), values: old.values };
+    await app.evaluate(() => navigator.serviceWorker.addEventListener('controllerchange', () => { window.__changedRelease = true; }));
+    await app.request.post('http://127.0.0.1:4184/__release?next=true');
+    await app.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+    await app.waitForFunction(() => window.__changedRelease);
+    await app.reload();
+    await app.waitForFunction(() => document.querySelector('.edition').textContent.includes('007') && document.querySelector('#pwa-status').textContent.includes('离线就绪'));
+    await app.locator('#resume-button').tap(); await app.locator('#upgrade-screen').waitFor({ state: 'visible' });
+    const resumed = await app.evaluate(() => window.__starfall.state());
+    const metrics = await app.evaluate(() => window.__starfall.metrics());
+    check(resumed.firstNight === undefined, 'older journey is not retroactively changed into first-night teaching');
+    check(metrics.current.runId === resumed.adventure.id && metrics.sessions === 0 && Object.values(metrics.relics).every(item => item.offered === 0), 'older checkpoint gets a matching metrics session without invented history or relic decisions');
+    check((await app.locator('link[rel="modulepreload"]').getAttribute('href')) === oldEngine, 'unchanged engine reuses its exact cached URL');
+    check(resumed.adventure.id === oldRun.adventure.id && JSON.stringify(resumed.choices) === JSON.stringify(oldRun.choices) && JSON.stringify(resumed.choiceRarities) === JSON.stringify(oldRun.choiceRarities), 'run identity and exact pending rare choices survive');
+    for (const key of legacyKeys.slice(1, 4)) check(await app.evaluate(({key,raw}) => localStorage.getItem(key) === raw, { key, raw: old.values[key] }), 'old progression, career and best score remain unchanged');
+    const cached = await app.evaluate(async () => {
+      const names = (await caches.keys()).filter(name => name.startsWith('starfall-courier-'));
+      return await Promise.all(names.map(async name => ({ name, urls: (await (await caches.open(name)).keys()).map(request => request.url) })));
+    });
+    check(cached.length === 1 && cached[0].urls.length === 12 && cached[0].urls.some(url => url.endsWith('.woff2')) && cached[0].urls.every(url => !url.includes('/source/')), 'complete twelve-file offline cache includes font but no source payload');
+    await context.setOffline(true); await app.close();
+    app = await context.newPage(); app.on('pageerror', error => errors.push(error.message)); app.on('dialog', dialog => dialog.accept());
+    await app.goto('http://127.0.0.1:4184/');
+    await app.evaluate(() => document.fonts.ready);
+    check(await app.evaluate(() => [...document.fonts].some(face => face.family.replaceAll('"', '') === 'Starfall Serif SC' && face.status === 'loaded')), 'new local serif loads offline');
+    await app.locator('#resume-button').tap(); await app.locator('#upgrade-screen').waitFor({ state: 'visible' });
+    await app.locator('[data-upgrade="chain"]').tap();
+    check((await app.evaluate(() => window.__starfall.state())).player.chain === 3, 'offline pending rare upgrade gives its actual three ranks');
+    await app.locator('#pause-button').tap(); await app.locator('#back-menu').tap();
+    await app.locator('#settings-open').tap();
+    const beforeImport = await app.evaluate(key => localStorage.getItem(key), METRICS);
+    await app.locator('#backup-import').setInputFiles({ name: 'legacy-v3.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacyBackup)) });
+    await app.waitForFunction(() => document.querySelector('#backup-message').textContent.includes('备份已导入'));
+    check(await app.evaluate(({key,raw}) => localStorage.getItem(key) === raw, { key: METRICS, raw: beforeImport }), 'v3 import keeps newer local metrics unchanged');
+    const downloading = app.waitForEvent('download'); await app.locator('#backup-export').tap(); await downloading;
+    const exported = JSON.parse(await app.locator('#backup-text').inputValue());
+    check(exported.version === 4 && Object.keys(exported.values).length === 6, 'updated export is the complete six-key v4 format');
+    await app.locator('#dialog-close').tap(); await app.locator('#resume-button').tap();
+    await app.locator('#upgrade-screen').waitFor({ state: 'visible' });
+    check((await app.evaluate(() => window.__starfall.state())).firstNight === undefined, 'legacy import also keeps the old journey outside new first-night teaching');
+    await app.screenshot({ path: './docs/v07-offline-update.png', scale: 'css' });
+    check(errors.length === 0, `no migration exceptions: ${errors.join('; ')}`);
+    checks.push('actual published v0.6 to v0.7 worker migration', 'growth, exact pending rarity and run identity preserved', 'new metrics paired without invented history', 'twelve cached files, offline close/reopen and rare reward', 'legacy v3 import preserves metrics and exports complete v4');
+    return { passed: true, checks, cacheFiles: cached[0].urls.length };
+  } finally { await context.setOffline(false); await context.close(); }
+}

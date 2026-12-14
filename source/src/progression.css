@@ -1,0 +1,53 @@
+.combo-meter{position:absolute;top:calc(163px + env(safe-area-inset-top));left:22px;right:72px;max-width:360px;padding:8px 11px;border:1px solid #ffce7e35;border-radius:7px;background:#10252bce;box-shadow:0 5px 20px #0002;color:var(--gold);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;font-size:10px}
+.combo-meter[hidden]{display:none}
+.combo-meter>span{font-weight:650;white-space:nowrap}
+.combo-meter>i{height:4px;border-radius:5px;background:#ffce7e26;overflow:hidden}
+.combo-meter>i>b{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left center;box-shadow:0 0 8px var(--gold)}
+.combo-meter>small{grid-column:1/-1;color:#c4d2bf;font-size:9px}
+.boss-bar{top:calc(216px + env(safe-area-inset-top))}
+.toast{top:40%}
+.workshop-balance{font-size:12px!important;line-height:1.5!important;margin:0 0 17px!important;color:var(--muted)}
+.workshop-balance strong{color:var(--gold)}
+.workshop-upgrades{display:grid;gap:9px}
+.workshop-card{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;border:1px solid #bdd9c126;border-radius:9px;background:linear-gradient(120deg,#23443eaa,#19353b99)}
+.workshop-icon{color:var(--gift-color);font-size:24px;text-align:center}
+.workshop-card-copy{min-width:0;display:grid;gap:4px}
+.workshop-card-copy>strong{font-family:var(--serif);font-size:14px;font-weight:500;letter-spacing:.5px}
+.workshop-card-copy>span,.workshop-card-copy>small{font-size:9px;line-height:1.5;color:var(--muted)}
+.workshop-card-copy>small{color:var(--gift-color)}
+.rank-track{display:flex;gap:4px;max-width:115px}
+.rank-track i{height:3px;flex:1;border-radius:5px;background:#d6ead51f}
+.rank-track i.filled{background:var(--gift-color);box-shadow:0 0 5px color-mix(in srgb,var(--gift-color),transparent 55%)}
+.workshop-buy{min-width:78px;max-width:110px;padding:8px 9px;border:1px solid #b5e3c52c;border-radius:6px;background:#234b3c;color:var(--mint);font-size:9px;line-height:1.4}
+.workshop-buy:disabled{background:#203638;color:#7e9c91;border-color:#afc6b411}
+.aegis-status{color:#c9baff;font-size:10px;white-space:nowrap}
+.skill-badge{position:absolute;top:14px;right:42px;padding:3px 6px;border:1px solid color-mix(in srgb,var(--gift-color),transparent 55%);border-radius:10px;color:var(--gift-color);font-size:8px;letter-spacing:1px}
+.rarity-guide{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;margin:-12px auto 19px;color:var(--muted);font-size:9px;line-height:1.8}
+.rarity-guide span{color:var(--rarity-color);white-space:nowrap}
+.rarity-guide i{font-style:normal;opacity:.5}
+.upgrade-card{border-color:var(--rarity-color);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rarity-color),transparent 65%)}
+.upgrade-labels{position:absolute;top:13px;right:11px;display:flex;align-items:center;gap:5px}
+.rarity-badge{padding:3px 6px;border:1px solid color-mix(in srgb,var(--rarity-color),transparent 42%);border-radius:10px;color:var(--rarity-color);font-size:8px;letter-spacing:.3px;white-space:nowrap}
+.upgrade-labels .skill-badge{position:static;padding:3px 6px;border-color:color-mix(in srgb,var(--gift-color),transparent 55%);font-size:8px}
+#xp-count{font-size:9px;font-variant-numeric:tabular-nums;color:var(--mint);white-space:nowrap;letter-spacing:.25px}
+#upgrade-icons{font-size:11px;letter-spacing:1px;white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:clip}
+.pickup-note{margin-top:5px!important;color:var(--gold)!important;font-size:9px!important;letter-spacing:.5px;white-space:nowrap;opacity:0;transform:translateY(3px);transition:opacity .12s,transform .12s}
+.pickup-note.visible{opacity:1;transform:translateY(0)}
+.boss-bar.telegraph #boss-label{color:var(--gold);text-shadow:0 0 12px #ffb35f88;animation:boss-charge .34s ease-in-out infinite alternate}
+@keyframes boss-charge{from{opacity:.65}to{opacity:1}}
+@media(max-width:600px){
+  .combo-meter{left:16px;right:68px;top:calc(160px + env(safe-area-inset-top));max-width:none}
+  .boss-bar{left:16px;right:16px;top:calc(213px + env(safe-area-inset-top))}
+  .workshop-card{grid-template-columns:28px minmax(0,1fr) 80px;gap:7px;padding:10px 9px}
+  .workshop-icon{font-size:21px}
+  .workshop-card-copy>strong{font-size:13px}
+  .workshop-card-copy>span,.workshop-card-copy>small{font-size:8px}
+  .rank-track{max-width:88px}
+  .workshop-buy{min-width:0;padding:7px 4px;font-size:8px}
+  .skill-badge{top:12px;right:38px;font-size:7px}
+  .rarity-guide{gap:4px;margin:-13px auto 15px;font-size:8px}
+  .upgrade-labels{top:10px;right:9px;gap:4px}
+  .rarity-badge,.upgrade-labels .skill-badge{padding:2px 4px;font-size:7px}
+  #xp-count{font-size:8px}
+  #upgrade-icons{font-size:9px;max-width:86px}
+}

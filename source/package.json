@@ -1,0 +1,20 @@
+{
+  "name": "starfall-courier",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 4180 --strictPort",
+    "build": "tsc --noEmit && vite build && node tools/build-pwa.mjs",
+    "preview": "vite preview --host 0.0.0.0 --port 4180 --strictPort",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "serve": "node tools/server.mjs"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2"
+  }
+}

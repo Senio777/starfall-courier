@@ -1,0 +1,11 @@
+@font-face {
+  font-family: "Starfall Serif SC";
+  src: url("/fonts/starfall-serif-sc-e211b17484.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --serif: "Starfall Serif SC", "Songti SC", "STSong", "SimSun", serif;
+}

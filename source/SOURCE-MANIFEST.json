@@ -1,0 +1,480 @@
+{
+  "version": "0.7.0",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 76,
+      "sha256": "5b03d5a60c91b6586f212fcc8ac4556cdcc594ce633fb60ee7a1c0b68dcd3cfe"
+    },
+    {
+      "path": "index.html",
+      "bytes": 10491,
+      "sha256": "b035d1a8787a1ea364ea133f29b206a76c440ab675f540e71723033f8c0983ab"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 36706,
+      "sha256": "d94ebfdd6fccfaa1623305a3c8a54309ac2019142948015e2a2682e501ceb786"
+    },
+    {
+      "path": "package.json",
+      "bytes": 548,
+      "sha256": "ec323362e6274b568fb933285426bdb3a8e1fdd71972b92882008507363013ee"
+    },
+    {
+      "path": "public/fonts/FONT-NOTICE.txt",
+      "bytes": 1577,
+      "sha256": "ce685e28b8cd2c987a9502e1df73cb66d89ce86513cf3a376526288a9d491f90"
+    },
+    {
+      "path": "public/fonts/OFL-Noto-Serif-SC.txt",
+      "bytes": 4350,
+      "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6"
+    },
+    {
+      "path": "public/fonts/starfall-serif-sc-e211b17484.woff2",
+      "bytes": 143236,
+      "sha256": "e211b17484cf8b4fe6538da75bf8da12366aa5682782c832a16cd9f333ede323"
+    },
+    {
+      "path": "public/icons/apple-touch-icon.png",
+      "bytes": 7308,
+      "sha256": "786b7ea95d31aad0271609db35733e8f4c6241c63e3e4afe7e967ff40db3370c"
+    },
+    {
+      "path": "public/icons/icon-192.png",
+      "bytes": 7722,
+      "sha256": "e331837d903730ee2b9c00d5a14421d2079317993356dcaaa117dde79f523f91"
+    },
+    {
+      "path": "public/icons/icon-512.png",
+      "bytes": 17507,
+      "sha256": "2f0aff3c4e45cf32f1fa0e21476bf3300ef4e562660288889ea66978b3d9bcd7"
+    },
+    {
+      "path": "public/icons/maskable-512.png",
+      "bytes": 17507,
+      "sha256": "2f0aff3c4e45cf32f1fa0e21476bf3300ef4e562660288889ea66978b3d9bcd7"
+    },
+    {
+      "path": "public/manifest.webmanifest",
+      "bytes": 714,
+      "sha256": "4dde3b0a7a4558db56c5043170e1a4dbd4e17aea365e5136651b682d9520d17c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2555,
+      "sha256": "96dd22d8dd8f1b06d2e1329f59581aaa002d311e88d419c0613c72f22198d877"
+    },
+    {
+      "path": "src/accessibility.css",
+      "bytes": 3203,
+      "sha256": "c0ee01a4c9afa7ac90e4bbea9601fea6d3273f7b4f72953c7cb0204bf2e17df2"
+    },
+    {
+      "path": "src/adventure.ts",
+      "bytes": 3165,
+      "sha256": "7e3210ee1393804cb83858e047df726b3f9af02bc62c3d40e4f1a213cf3e2dfd"
+    },
+    {
+      "path": "src/art/atlas.ts",
+      "bytes": 29382,
+      "sha256": "89e8633a1b96f812ca7b87e66115532d67ca9d8fc763a07c3998ea9bea4d52d8"
+    },
+    {
+      "path": "src/art/effects.ts",
+      "bytes": 3467,
+      "sha256": "a594bc11579f12c48211f259414fc48b0434aa69fc1bebe52e8f717ef10d1dbe"
+    },
+    {
+      "path": "src/art/woodland.ts",
+      "bytes": 18602,
+      "sha256": "687d450ff68b0fa4318ca3f1256c9562ca8a041053607229efcf5837a0d74c3e"
+    },
+    {
+      "path": "src/audio.ts",
+      "bytes": 19857,
+      "sha256": "84abaf1f06cfe2d3f4b8f10fae7c818883bfbf2ef2da203a1cad6754681dd2c2"
+    },
+    {
+      "path": "src/career-view.ts",
+      "bytes": 5006,
+      "sha256": "5d00eace7b2fe6b695acc1919433baee282fd8b3229ab90eaf34131a0eefa7f0"
+    },
+    {
+      "path": "src/career.ts",
+      "bytes": 10114,
+      "sha256": "c5c990ce5c94785a869b9d97684aed6c429fbe97964f8838ae54f6fc9de7cda7"
+    },
+    {
+      "path": "src/echo.css",
+      "bytes": 3840,
+      "sha256": "7ad721c141014a3c33094e766b56788ed5c9b6357df281b8bd167072649d6bc1"
+    },
+    {
+      "path": "src/expedition.css",
+      "bytes": 13229,
+      "sha256": "e9377f7e6b0d3f9e15d32e0511c66b6374215b425c7baa42cf5d7a95fe9bce51"
+    },
+    {
+      "path": "src/expedition.ts",
+      "bytes": 3417,
+      "sha256": "62f4117b3676ab96e5ab3f9acea59e70fbf540c66f8a859cd8a6f47e0c1a9398"
+    },
+    {
+      "path": "src/feel.ts",
+      "bytes": 2454,
+      "sha256": "0d9b2c7c8261c15f98506f4ed41126c97d206244082a04e90cdd84c27d995ab8"
+    },
+    {
+      "path": "src/main.ts",
+      "bytes": 65148,
+      "sha256": "552c32d898114f3680009ce4719e06d8f1986a767099eec4e59fc8e9def3e9a2"
+    },
+    {
+      "path": "src/nightbook.ts",
+      "bytes": 11280,
+      "sha256": "a0a2cd1951858678194f20639f427e6d0695e7c4767dbe80414220e68c8e41e0"
+    },
+    {
+      "path": "src/performance.ts",
+      "bytes": 1198,
+      "sha256": "e9d5fa337a33be8b5784769507458684c9eb485957db624ec5ca8fa54223c7e6"
+    },
+    {
+      "path": "src/postcard.ts",
+      "bytes": 9806,
+      "sha256": "ae00dd83088ec0fdffc57b03f5e7e38f7ba8f8cfa62391e2c27a0dfa31d1a2e2"
+    },
+    {
+      "path": "src/progression.css",
+      "bytes": 4719,
+      "sha256": "64c78d2003276c4ca89fc394279ab749ac2af17b56865d876a5d0a77ba4b9d29"
+    },
+    {
+      "path": "src/pwa.ts",
+      "bytes": 3351,
+      "sha256": "634f0409afc5c4e45e9f5261ed13e98e9b2c00c4fe067ca253bdc0d5be5dfe70"
+    },
+    {
+      "path": "src/render-quality.ts",
+      "bytes": 1927,
+      "sha256": "198c1296765da80845f380c6f5953402728bafd77cbd1730f05865769b6d8fc9"
+    },
+    {
+      "path": "src/scene.ts",
+      "bytes": 50116,
+      "sha256": "51190f3d1f009e186490290b277735d4f2aa4f1cea51cf471656cb27da65b056"
+    },
+    {
+      "path": "src/simulation.ts",
+      "bytes": 50930,
+      "sha256": "2984ec36b77d20fe6c58603bd7f1476150f885de708f9491abbe253f17b36564"
+    },
+    {
+      "path": "src/storage.ts",
+      "bytes": 8307,
+      "sha256": "93ca04214c794e3a5d88ec93fe1f1c7b7f086b2c5527b1e67006fa372eb98ebf"
+    },
+    {
+      "path": "src/style.css",
+      "bytes": 12730,
+      "sha256": "0844b309131999dc8898c50b5692e5f794687a68f5eed8750a61142dd518ac6a"
+    },
+    {
+      "path": "src/telemetry.ts",
+      "bytes": 8823,
+      "sha256": "1a0cd6cbce542bda43da7febc0f2e300a8b48632517d47490a6eba839d9ca67f"
+    },
+    {
+      "path": "src/typography.css",
+      "bytes": 282,
+      "sha256": "ded5c27088bd1b4b7d53e372f5930e95505d94f518bc9542e0658e62c7c62e41"
+    },
+    {
+      "path": "src/vite-env.d.ts",
+      "bytes": 38,
+      "sha256": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5"
+    },
+    {
+      "path": "src/voyage.css",
+      "bytes": 12274,
+      "sha256": "2c80dce615ed9d3c6ea0e3a6c4feab09fed5187ec8f9cd3f0af1ed50fc9dfd01"
+    },
+    {
+      "path": "src/woodland.css",
+      "bytes": 13801,
+      "sha256": "ddc5632ef0018e697e1ec73a77110208773ffe61712b0dd10643549a96b109d0"
+    },
+    {
+      "path": "tests/adventure.test.ts",
+      "bytes": 14757,
+      "sha256": "f6e7bc923d1f088ad7106a0b4aa04c7ff3261af638ebe4d00c42dbdad5a73c54"
+    },
+    {
+      "path": "tests/audio-background.test.ts",
+      "bytes": 5486,
+      "sha256": "030c8eff498a2ef68114f183c86866af487aa498953287097994a2aa38c213d3"
+    },
+    {
+      "path": "tests/audio-dynamic.test.ts",
+      "bytes": 7231,
+      "sha256": "f0fc9c7012440d2cc43daea2c61cc6b6cd17fbceddb45c873fb1b653173d9519"
+    },
+    {
+      "path": "tests/audio-mixer.test.ts",
+      "bytes": 4709,
+      "sha256": "6bc8aa35eae71f2d46208f6aaf5846737483d6f9c64129ee3fbda6498277bd18"
+    },
+    {
+      "path": "tests/audio.test.ts",
+      "bytes": 6027,
+      "sha256": "e889e83ed977216495e2fc678fa39741e6295a5874c54288d2e6207665e03d31"
+    },
+    {
+      "path": "tests/background-v07-playtest.js",
+      "bytes": 7866,
+      "sha256": "8331ca29e251634b2fa0d9890e8f96efed85d0211f4e5f7b66a055425d253131"
+    },
+    {
+      "path": "tests/browser-playtest.js",
+      "bytes": 12011,
+      "sha256": "f233ff3f568ce4680fd006b91cab875b85cb02fa064454423b42306a89b2aa01"
+    },
+    {
+      "path": "tests/build-pwa.test.ts",
+      "bytes": 7758,
+      "sha256": "5b16d752f1ac6e31932d190e0dcc806c80a190cb6e0de87310c4c455d5c9a14f"
+    },
+    {
+      "path": "tests/career-expedition-playtest.js",
+      "bytes": 19568,
+      "sha256": "2b56e2ff14a4ed302692ab49f4c430ad6f199355b2865733bdf8a904ca52ccd4"
+    },
+    {
+      "path": "tests/career.test.ts",
+      "bytes": 6556,
+      "sha256": "d7731b86c1fd2b5e473249414e9d0495c747e44abe397a3d7d320ff08a4d6829"
+    },
+    {
+      "path": "tests/choice-background-audio-v07-playtest.js",
+      "bytes": 6626,
+      "sha256": "bd7e44e5ea0e6ed43cd7b556bb1186b62522c73c4e3681ec7b2b7510d3100b4f"
+    },
+    {
+      "path": "tests/deadline-v07.test.ts",
+      "bytes": 2799,
+      "sha256": "8a51b463ebf66b7d2417f97558d81ce6dcbd16649b1d9e9d2be6ac71d35b5860"
+    },
+    {
+      "path": "tests/echo-v06-feel-playtest.js",
+      "bytes": 12129,
+      "sha256": "59e62ebe3cc3f0635f0ebb9ba9913c16701ebdfc552ddce6b1a392e5cbd61657"
+    },
+    {
+      "path": "tests/echo-v06-retention-playtest.js",
+      "bytes": 11811,
+      "sha256": "846538bfa5e28ef51171499fd3fb4044bf230f3196c9b4a2253d3f45337dc3b3"
+    },
+    {
+      "path": "tests/expedition.test.ts",
+      "bytes": 10572,
+      "sha256": "5a14058806d4312cc087540604b80773eb06b53f2a551206350b05b22cfe6983"
+    },
+    {
+      "path": "tests/feel-shake.test.ts",
+      "bytes": 2792,
+      "sha256": "c18f9a8cd2ba82eba668d6168e842d61c07f1bc5d9079944d478b8875b29b820"
+    },
+    {
+      "path": "tests/feel.test.ts",
+      "bytes": 2935,
+      "sha256": "fb09d7588adad022c50083935074f87dd0f450b7f1afaa289c7a4b3783161eef"
+    },
+    {
+      "path": "tests/field-polish-v051-playtest.js",
+      "bytes": 6855,
+      "sha256": "1dc23112047f7b8ad3907afd91da591ae02f937f5e9711ca5e683e29b5116ade"
+    },
+    {
+      "path": "tests/first-night-v07-playtest.js",
+      "bytes": 8453,
+      "sha256": "30520aed61d67e242d5fd3ebb89019b06e3b554eadc325cb441bcb24eb81421a"
+    },
+    {
+      "path": "tests/first-night-v07.test.ts",
+      "bytes": 9276,
+      "sha256": "c76d92ca7607e3ccacca83b0880859075b7ede806b99bec56a7e22c311247b21"
+    },
+    {
+      "path": "tests/lessons.test.ts",
+      "bytes": 3156,
+      "sha256": "6485cae944fd2c171d1345a5691a79c51f3e455c52a6086a957ca04f8aeb9a89"
+    },
+    {
+      "path": "tests/live-playtest.js",
+      "bytes": 8142,
+      "sha256": "34d5e299dbf3a01a013bdc5a80f17dcd470482883023eb503cdc9713fd8b236f"
+    },
+    {
+      "path": "tests/metrics-v07-playtest.js",
+      "bytes": 9780,
+      "sha256": "29d611682b209a48b0a369b411c19f266472b243cd479de66be8dcd6b20dbdb3"
+    },
+    {
+      "path": "tests/nightbook.test.ts",
+      "bytes": 8974,
+      "sha256": "ea5c5fc2ee0ba9c1194e79d7946e3b3bca0d0eb8237625e3fb8c49fb7c57e165"
+    },
+    {
+      "path": "tests/performance.test.ts",
+      "bytes": 1092,
+      "sha256": "ef3f05fe8dff17be4f91f03c42b8ab08f3351d82b3438b8024b871def249f00f"
+    },
+    {
+      "path": "tests/postcard.test.ts",
+      "bytes": 4395,
+      "sha256": "a040db20949ccbcd15cddffa0f6528db818851ba0ab9fdeaa1aa30895f1186c7"
+    },
+    {
+      "path": "tests/pwa.test.ts",
+      "bytes": 3435,
+      "sha256": "c7ecc8484dc57ced89973011dc2d3e21b3d5ee805d4c4d24e984ba564e956146"
+    },
+    {
+      "path": "tests/readability-v05-playtest.js",
+      "bytes": 7215,
+      "sha256": "065110daaa6c77e4a0545255c0ac94ef534bb1ff948d5cff9550729f8cb07301"
+    },
+    {
+      "path": "tests/render-quality.test.ts",
+      "bytes": 2753,
+      "sha256": "d747ec4083e821a009a791d08d055e309a29cec2d3f1da56c7e2b6766cccd756"
+    },
+    {
+      "path": "tests/retina-v05-playtest.js",
+      "bytes": 11176,
+      "sha256": "56d0faf37a6a83bbaeae44f899a8780f880d442c13f21d7d74a0dff91a513f0b"
+    },
+    {
+      "path": "tests/scenery-v04-playtest.js",
+      "bytes": 4188,
+      "sha256": "2c8a830e4b7cef87a782852a5e64c18081bd46d791c2282160b0f68046b121b7"
+    },
+    {
+      "path": "tests/settlement-edge-playtest.js",
+      "bytes": 11883,
+      "sha256": "8474c21f72d379969ff1b51d64b881a58968268efba66b3119b4845b76437a12"
+    },
+    {
+      "path": "tests/simulation.test.ts",
+      "bytes": 18412,
+      "sha256": "4e50d06b4b1fe855f31d72ee7281a777f364fc3d9ad1949c3e073292b6fcda44"
+    },
+    {
+      "path": "tests/stale-checkpoint-v07-playtest.js",
+      "bytes": 6167,
+      "sha256": "11c56a5520d42018c450188b78cc4ade6d69267567dee907e33c1e67a1fe815d"
+    },
+    {
+      "path": "tests/storage-failure-playtest.js",
+      "bytes": 10554,
+      "sha256": "275a2fae18f1cfbfd5816f1af7a5215603f5b58439199a0e08ebc30b8934f484"
+    },
+    {
+      "path": "tests/storage.test.ts",
+      "bytes": 21010,
+      "sha256": "e49767a87b8b78cb06e22ffb7f2cf891a509e7fbe4e57aa4077b374309633be6"
+    },
+    {
+      "path": "tests/telemetry.test.ts",
+      "bytes": 6354,
+      "sha256": "6a0f8f3f895bbfc7259d6ff672349329e5eb575e17f160a474bbd6308c4459f6"
+    },
+    {
+      "path": "tests/update-playtest.js",
+      "bytes": 3945,
+      "sha256": "4702c99b4c62b129a835f73462815c53db83e3723531d9f9c6d193a224fb5826"
+    },
+    {
+      "path": "tests/v03-v04-update-playtest.js",
+      "bytes": 4642,
+      "sha256": "5de22a509c9429cd67700041456b21710571df7607cc11e0535fa36e8a52d034"
+    },
+    {
+      "path": "tests/v04-v05-update-playtest.js",
+      "bytes": 4300,
+      "sha256": "b6f0b9c0709cc1e0f497d5b59ab05fc0d93d9c194251b42d253c0e4bfcb2d099"
+    },
+    {
+      "path": "tests/v05-v051-update-playtest.js",
+      "bytes": 4709,
+      "sha256": "2ef8fe58bde091a6396aa7d6b83a8b71ecb9a59858b735e033d1459093fa5451"
+    },
+    {
+      "path": "tests/v051-v06-update-playtest.js",
+      "bytes": 5064,
+      "sha256": "2e79d7cbfa17c4266ea0d5520b46fcfd9c2dcb9983ecbe553e10b2d236c92ae2"
+    },
+    {
+      "path": "tests/v06-v07-update-playtest.js",
+      "bytes": 6752,
+      "sha256": "92f8ff48667d2c86b34172ecc98c49a01692556b9828b83b86015f90848eb486"
+    },
+    {
+      "path": "tests/visual-audio-playtest.js",
+      "bytes": 4892,
+      "sha256": "553835dc6ee566e9ca764269170708d3b644c11d02230484aded7c0a4726936b"
+    },
+    {
+      "path": "tests/voyage-playtest.js",
+      "bytes": 15938,
+      "sha256": "70a1fc631295db234bbe7a67ec7bc1c2ecfb96f3059e26bbdde001faeb6b935d"
+    },
+    {
+      "path": "tests/woodland-v05-playtest.js",
+      "bytes": 3824,
+      "sha256": "51349a75f62016e1421d91ce07286fe4e675bc3d1f0554c40904ae6e7a0d6a92"
+    },
+    {
+      "path": "tools/balance.ts",
+      "bytes": 8345,
+      "sha256": "af5dfa5b1e5de17234ff72e494e4f626546428086b0106a7ad686ccef71f10f7"
+    },
+    {
+      "path": "tools/build-pwa.mjs",
+      "bytes": 3467,
+      "sha256": "02327255352ea2a77dc5ac2caca75492f8222af6acb1477e8414d3ba423ec1ee"
+    },
+    {
+      "path": "tools/generate-icons.py",
+      "bytes": 1223,
+      "sha256": "bd0637a29b98db4a7b7459effb3d9787e03c1beb13c33d3b92bb3abb8a8dcea7"
+    },
+    {
+      "path": "tools/server.mjs",
+      "bytes": 1501,
+      "sha256": "c40653f14401a34b88a4bd03fe9ac6bc2dd7e2670db57104ce70187a7fe8db6a"
+    },
+    {
+      "path": "tools/subtraction-v07.ts",
+      "bytes": 9268,
+      "sha256": "80a89b324b5c31e0a95090eff70f29c17275bb181443dbdeec72cee70ed32b72"
+    },
+    {
+      "path": "tools/update-fixture.mjs",
+      "bytes": 1614,
+      "sha256": "303a07f2cdc4d6b0448bbc29016e6a3e7923df0ee0ef7e429614e971004070b5"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 251,
+      "sha256": "b0a33cad6f0e6eb3d7cb4ead8f2077f8ccccbd1d5f7150bad2dbf1a6ce2f223e"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 396,
+      "sha256": "e050e69dde706b6eebd873e500ec0852d10d9e6e4e49f74d7188f08ba9755225"
+    }
+  ]
+}

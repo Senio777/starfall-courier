@@ -17,16 +17,16 @@ Modifications for Starfall Courier on 2026-12-14:
 - Keep horizontal layout features; remove unused vertical typography variants.
 - Rename the modified font to Starfall Serif SC and encode it as WOFF2.
 
-Coverage: 688 Chinese characters; 820 Unicode mappings; 844 glyphs.
-File: starfall-serif-sc-b6230eef7c.woff2
-Size: 137412 bytes
-SHA-256: b6230eef7c4bec96e7a75b499e12bd5741aa6b67b5f1c552cb616b020ce42aed
+Coverage: 723 Chinese characters; 856 Unicode mappings; 880 glyphs.
+File: starfall-serif-sc-e211b17484.woff2
+Size: 143236 bytes
+SHA-256: e211b17484cf8b4fe6538da75bf8da12366aa5682782c832a16cd9f333ede323
 Upstream TTF SHA-256:
 050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9
 
 The font is served locally and works from the application's offline cache.
 No Google Fonts or other external font requests are made by the application.
 
-Version 0.6 refresh: added the current tutorial, daily chart, collected-letter,
-postcard and feedback vocabulary. Coverage was checked against all current
-index.html and src/**/*.ts / src/**/*.css files.
+Version 0.7 refresh: added observed first-night reflection, recipient replies,
+local balance statistics and accessibility vocabulary. Coverage was checked
+against all current index.html and src/**/*.ts / src/**/*.css files.
