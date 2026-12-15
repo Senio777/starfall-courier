@@ -1,4 +1,4 @@
-# 星夜邮差 · v0.7.0
+# 星夜邮差 · v0.8.0
 
 [打开游戏](https://senio777.github.io/starfall-courier/) · [完整源码](source/README.md)
 

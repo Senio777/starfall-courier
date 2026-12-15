@@ -1,5 +1,6 @@
 import { renderWoodland } from './art/woodland.ts';
 import { ART_SPRITES } from './art/atlas.ts';
+import { challengeCosmetic, gradeForScore, type NightGrade } from './appraisal.ts';
 
 export type PostcardData = {
   won: boolean;
@@ -13,6 +14,11 @@ export type PostcardData = {
   day?: string;
   seed: number;
   note: string;
+  grade?: NightGrade;
+  ratingScore?: number;
+  challengeLevel?: number;
+  challengeNames?: string[];
+  workshop?: string;
 };
 
 export type PostcardOutcome = 'shared' | 'downloaded' | 'cancelled';
@@ -21,11 +27,27 @@ const SERIF = '"Starfall Serif SC","Songti SC","STSong",serif';
 const SANS = '"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const INK = '#1d3034', PAPER = '#e3ddc9', GOLD = '#b5a071';
 
+export function postcardStamp(input: Pick<PostcardData, 'won' | 'grade' | 'ratingScore' | 'challengeLevel'>) {
+  if (input.grade === undefined || input.ratingScore === undefined) return null;
+  const score = Math.min(input.won ? 100 : 69, count(input.ratingScore, 100));
+  const frameLevel = input.won ? count(input.challengeLevel ?? 0, 4) : 0;
+  const cosmetic = challengeCosmetic(frameLevel);
+  return { grade: gradeForScore(score, input.won), score, frameLevel, ...cosmetic };
+}
+
 function count(value: number, max: number) {
   return Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 }
 function clean(value: string, max = 100) {
   return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+/** Unknown old workshop context must never look like an empty, harder workshop. */
+export function postcardConditions(input: Pick<PostcardData, 'workshop' | 'challengeNames'>, frameName?: string): string {
+  const workshop = typeof input.workshop === 'string' && /^[0-5]-[0-5]-[0-5]$/.test(input.workshop)
+    ? `工坊 ${input.workshop.replaceAll('-', '/')}` : '工坊未记录';
+  const names = (input.challengeNames ?? []).slice(0, 4).map(name => clean(name, 16)).filter(Boolean);
+  const rules = names.length ? `誓约${names.length} / ${names.join(' · ')}` : '普通夜行 · 无誓约';
+  return [workshop, rules, frameName ? clean(frameName, 16) : ''].filter(Boolean).join(' · ');
 }
 function fitted(ctx: CanvasRenderingContext2D, value: string, maxWidth: number) {
   if (ctx.measureText(value).width <= maxWidth) return value;
@@ -37,7 +59,9 @@ function noteLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   const lines: string[] = [];
   let line = '';
   for (const letter of [...clean(text, 220)]) {
-    if (line && ctx.measureText(line + letter).width > maxWidth) {
+    // A final CJK stop may hang slightly into the generous paper margin;
+    // it should never become an otherwise empty line of its own.
+    if (line && ctx.measureText(line + letter).width > maxWidth && !/[，。！？；：、）》」』]/u.test(letter)) {
       lines.push(line); line = '';
       if (lines.length === 2) break;
     }
@@ -80,6 +104,18 @@ export function drawPostcard(canvas: HTMLCanvasElement, input: PostcardData): vo
     ctx.fillRect(next() * 900, next() * 1200, next() * 2 + .5, .7);
   }
   ctx.strokeStyle = '#8a81604f'; ctx.lineWidth = 1; ctx.strokeRect(27.5, 27.5, 845, 1145);
+  const stamp = postcardStamp(input);
+  if (stamp && stamp.frameLevel > 0) {
+    ctx.strokeStyle = stamp.color; ctx.lineWidth = 2; ctx.strokeRect(19, 19, 862, 1162);
+    // Repeated corner cuts distinguish the earned frame without relying on hue.
+    for (let index = 0; index < stamp.frameLevel; index++) {
+      const inset = 35 + index * 6;
+      for (const [x, y, sx, sy] of [[inset, inset, 1, 1], [900 - inset, inset, -1, 1], [inset, 1200 - inset, 1, -1], [900 - inset, 1200 - inset, -1, -1]]) {
+        stroke(ctx, x, y + 21 * sy, x, y, stamp.color, 1.5);
+        stroke(ctx, x, y, x + 21 * sx, y, stamp.color, 1.5);
+      }
+    }
+  }
   ctx.fillStyle = INK; ctx.font = '17px Georgia,serif'; ctx.textAlign = 'left';
   ctx.fillText('N I G H T   P O S T', 57, 75);
   ctx.fillStyle = '#747661'; ctx.font = `16px ${SANS}`; ctx.textAlign = 'right';
@@ -105,6 +141,18 @@ export function drawPostcard(canvas: HTMLCanvasElement, input: PostcardData): vo
   for (let i = 0; i < 5; i++) { ctx.globalAlpha = .3 + next() * .3; star(ctx, 74 + next() * 748, 148 + next() * 110, 1.5 + next() * 1.6); }
   ctx.globalAlpha = 1;
   ctx.strokeStyle = '#8a81608a'; ctx.lineWidth = 1; ctx.strokeRect(57.5, 125.5, 785, 519);
+  if (stamp) {
+    // An actual ink seal occupies the quiet lower corner of the illustration.
+    ctx.save(); ctx.translate(745, 553); ctx.rotate(-.1);
+    ctx.fillStyle = '#e3ddc9e8'; ctx.strokeStyle = stamp.frameLevel ? stamp.color : '#b0654e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 66, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = stamp.frameLevel ? stamp.color : '#9a513d'; ctx.textAlign = 'center';
+    ctx.font = '10px Georgia,serif'; ctx.fillText('NIGHT RATING', 0, -35);
+    ctx.font = 'bold 59px Georgia,serif'; ctx.fillText(stamp.grade, 0, 18);
+    ctx.font = '13px Georgia,serif'; ctx.fillText(`${stamp.score} / 100`, 0, 40);
+    ctx.restore();
+  }
 
   ctx.textAlign = 'left'; ctx.fillStyle = '#697263'; ctx.font = '13px Georgia,serif';
   ctx.fillText(input.won ? 'DELIVERED BEFORE DAWN' : 'THE NIGHT REMEMBERS', 60, 685);
@@ -112,7 +160,9 @@ export function drawPostcard(canvas: HTMLCanvasElement, input: PostcardData): vo
   ctx.fillText(input.won ? '把星光，送到黎明。' : '把这段夜路，好好收起。', 57, 752);
   ctx.font = `22px ${SANS}`; ctx.fillStyle = '#677163';
   const loadout = [clean(input.lanternName, 30), clean(input.routeName, 30), clean(input.focusName, 30)].filter(Boolean).join('  ·  ');
-  ctx.fillText(fitted(ctx, loadout, 780), 60, 795);
+  ctx.fillText(fitted(ctx, loadout, 780), 60, stamp ? 790 : 795);
+  ctx.font = `15px ${SANS}`; ctx.fillStyle = '#79715f';
+  ctx.fillText(fitted(ctx, postcardConditions(input, stamp?.frameName), 780), 60, 815);
 
   // A quiet letter form, with the actual journey's figures as its postmark.
   stroke(ctx, 59, 831, 840, 831, '#a59a7b80');

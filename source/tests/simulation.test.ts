@@ -17,7 +17,7 @@ test('a charged lantern consumes cargo once and three lanterns summon a boss', (
   for (const beacon of state.beacons) {
     state.player.x = beacon.x; state.player.y = beacon.y;
     state.cargo = cargoRequired(state);
-    for (let i = 0; i < 60; i++) step(state, { x: 0, y: 0, dash: false }, 1 / 60);
+    for (let i = 0; i < 66; i++) step(state, { x: 0, y: 0, dash: false }, 1 / 60);
     assert.equal(beacon.lit, true);
     assert.equal(state.cargo, 0);
     chooseRelic(state, state.expedition.relicChoices[0]);

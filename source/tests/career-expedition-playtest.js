@@ -57,7 +57,7 @@ async (page) => {
       }
       const pending = await state();
       check(pending.adventure.pendingSite === pending.adventure.sites[index].id, `${size}: site ${index + 1} becomes the pending encounter`);
-      check(await app.locator('[data-boon]').count() === 3, `${size}: encounter offers three boons`);
+      check(await app.locator('[data-boon]').count() === (index === 1 ? 4 : 3), `${size}: observatory adds its explicit optional risky parcel`);
       await freeze(`encounter ${index + 1}`);
       return pending;
     };
@@ -82,7 +82,7 @@ async (page) => {
       });
       await open();
       const originalProfile = JSON.parse((await snapshot())[PROFILE]);
-      await app.locator('#career-open').tap();
+      if (!await app.locator('#career-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#career-open').tap();
       check(await app.locator('.achievement').count() === 8 && await app.locator('.achievement.unlocked').count() === 0, `${size}: a new career exposes eight clear goals without inventing past achievements`);
       check(await app.locator('.history-row').count() === 0, `${size}: a fresh career has no fabricated old journey records`);
       await app.locator('#dialog-close').tap();
@@ -195,7 +195,7 @@ async (page) => {
       checks.push('six-key rollback, safe settlement retry, stable receipt, earned letter and duplicate completion protection');
 
       await app.locator('#result-menu').tap();
-      await app.locator('#career-open').tap();
+      if (!await app.locator('#career-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#career-open').tap();
       check(await app.locator('.achievement.unlocked').count() >= 3 && await app.locator('.history-row').count() === 1, `${size}: career UI shows unlocked milestones and the completed journey`);
       await app.locator('#career-title-select').selectOption('first_win');
       await app.waitForFunction(() => JSON.parse(localStorage.getItem('starfall-courier-career-v1')).title === 'first_win');
@@ -207,10 +207,10 @@ async (page) => {
       await app.reload();
       await app.waitForFunction(() => window.__starfall && document.querySelector('#pwa-status')?.textContent.includes('离线就绪'));
       check((await app.locator('#career-title').innerText()).includes('星夜邮差') && await app.locator('#resume-button').isHidden(), `${size}: title survives offline reload and completed run cannot be continued again`);
-      await app.locator('#career-open').tap();
+      if (!await app.locator('#career-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#career-open').tap();
       check(await app.locator('#career-title-select').inputValue() === 'first_win' && await app.locator('.history-row').count() === 1, `${size}: title and single journey remain persistent after reopening`);
       await app.locator('#dialog-close').tap();
-      await app.locator('#settings-open').tap();
+      if (!await app.locator('#settings-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#settings-open').tap();
       const downloading = app.waitForEvent('download');
       await app.locator('#backup-export').tap(); await downloading;
       const backup = JSON.parse(await app.locator('#backup-text').inputValue()), latest = await snapshot();

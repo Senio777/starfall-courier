@@ -37,7 +37,7 @@ async (page) => {
     });
     await open();
     check(await app.locator('#daily-open').getAttribute('aria-pressed') === 'false', 'a clean profile starts in the ordinary random journey mode');
-    await app.locator('#daily-open').tap();
+    if (!await app.locator('#daily-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#daily-open').tap();
     check(await app.locator('#daily-open').getAttribute('aria-pressed') === 'true', 'daily chart is an explicit selected mode');
     const displayedDay = (await app.locator('#daily-label').innerText()).match(/\d{4}-\d{2}-\d{2}/)?.[0];
     check(displayedDay, 'daily mode displays its real calendar date');
@@ -61,14 +61,14 @@ async (page) => {
     await app.waitForFunction(() => window.__starfall.postcard().ready);
     await app.locator('#result-menu').tap();
     check((await app.evaluate(() => window.__starfall.postcard())).ready === false && await app.locator('#postcard-preview').getAttribute('src') === null, 'leaving a result releases the old postcard preview and result data');
-    await app.locator('#ghost-toggle').tap();
+    if (!await app.locator('#ghost-toggle').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#ghost-toggle').tap();
     check(await app.locator('#ghost-toggle').getAttribute('aria-pressed') === 'false', 'previous-route rendering has an explicit off switch');
     await app.locator('#start-button').tap();
     const second = await state();
     check(second.seed === first.seed && JSON.stringify(second.adventure.sites) === JSON.stringify(first.adventure.sites) && second.adventure.id !== first.adventure.id, 'replaying the same daily chart keeps seed and sites but uses a distinct settlement identity');
     await app.waitForFunction(() => !window.__starfall.visual().ghost.visible && window.__starfall.visual().ghost.points === 0);
     await app.locator('#pause-button').tap(); await app.locator('#back-menu').tap();
-    await app.locator('#ghost-toggle').tap();
+    if (!await app.locator('#ghost-toggle').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#ghost-toggle').tap();
     await app.locator('#resume-button').tap();
     await app.waitForFunction(() => window.__starfall.visual().ghost.visible);
     check((await book()).lastTrail.runId === first.adventure.id && (await book()).currentTrail.runId === second.adventure.id, 'new journey renders the prior route without replacing its current recording');
@@ -119,7 +119,7 @@ async (page) => {
     check(await download.failure() === null, 'the real postcard PNG download completed');
     await screenshot('result-postcard');
     await app.locator('#result-menu').tap();
-    await app.locator('#journal-open').tap();
+    if (!await app.locator('#journal-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#journal-open').tap();
     check(await app.locator('.collected-letter:not([data-locked])').count() === 1 && await app.locator('.collected-letter[data-locked]').count() === 2, 'journal records exactly the earned letter and leaves other lantern letters locked');
     await app.locator('.collected-letter:not([data-locked]) summary').tap();
     const letter = await app.locator('.collected-letter:not([data-locked])').innerText();

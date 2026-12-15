@@ -7,8 +7,12 @@ import './woodland.css';
 import './typography.css';
 import './echo.css';
 import './accessibility.css';
+import './revisit.css';
+import { CHALLENGES, CHALLENGE_IDS, normalizeChallengeIds, challengeLevel, runDuration, type ChallengeId } from './challenges';
+import { appraiseRun, revisitHook, postmasterLine, challengeCosmetic, type RevisitHook } from './appraisal';
+import { postmasterMarkup } from './postoffice';
 import { renderLayout } from './render-quality';
-import { createRun, step, chooseUpgrade, chooseRelic, chooseBoon, dismissEncounter, boonPreview, rerollUpgrades, upgradePreview, objective, serializeRun, resumeRun, UPGRADES, UPGRADE_MAX_RANKS, UPGRADE_RARITIES, WORLD, cargoRequired, parseProgression, settleRun, buyProgressionUpgrade, PROGRESSION_UPGRADES, type ProgressionId, type Run, type Input, type UpgradeId, type UpgradeRarityId, firstNightReflection, deliveryReplyText } from './simulation';
+import { createRun, step, chooseUpgrade, chooseRelic, chooseBoon, dismissEncounter, boonPreview, rerollUpgrades, upgradePreview, objective, serializeRun, resumeRun, UPGRADES, UPGRADE_MAX_RANKS, UPGRADE_RARITIES, WORLD, cargoRequired, parseProgression, settleRun, buyProgressionUpgrade, PROGRESSION_UPGRADES, type ProgressionId, type Run, type Input, type UpgradeId, type UpgradeRarityId, firstNightReflection, deliveryReplyText, finalTowerApproach } from './simulation';
 import { LANTERNS, ROUTES, RELICS, AWAKENINGS, type LanternId, type RouteId, type RelicId, type AwakeningId } from './expedition';
 import { FOCUSES, BOONS, focusSkillIds, type FocusId, type BoonId } from './adventure';
 import { CAREER, ACHIEVEMENTS, parseCareer, recordRun, selectTitle, type AchievementId, type CareerSummary } from './career';
@@ -16,9 +20,9 @@ import { careerMarkup } from './career-view';
 import { SAVE, BEST, PROFILE, read, write, writeCheckpoint, exportBackup, importBackup } from './storage';
 import { setupPwa } from './pwa';
 import { MeadowScene } from './scene';
-import { activateAudio, setAudio, setVolume, setAmbienceEnabled, setSceneActive, sound, audioDiagnostics, setBattleIntensity, setAudioDucked, setDeliveryStage, setAudioBackground } from './audio';
+import { activateAudio, setAudio, setVolume, setAmbienceEnabled, setSceneActive, sound, audioDiagnostics, setBattleIntensity, setAudioDucked, setDeliveryStage, setAudioBackground, setFinaleApproach, completeFinale } from './audio';
 import { TouchFeedback } from './feel';
-import { NIGHTBOOK, LETTERS, parseNightbook, localDateKey, dailySeed, beginTrail, sampleTrail, recordNightbook, letterFragments, closingNote } from './nightbook';
+import { NIGHTBOOK, LETTERS, parseNightbook, localDateKey, dailySeed, beginTrail, sampleTrail, recordNightbook, letterFragments, postcardNote, closingNote } from './nightbook';
 import { METRICS, parseMetrics, beginMetrics, recordRelicChoice, recordSession, metricsMarkup } from './telemetry';
 import { createPostcard, postcardFilename, shareOrDownloadPostcard, type PostcardData } from './postcard';
 
@@ -28,6 +32,8 @@ let selectedLantern: LanternId = 'ember', selectedRoute: RouteId = 'meadow', sel
 let muted = false, ambienceOn = true, audioVolume = .82, storageWarning = false;
 let dailyMode = false, ghostOn = true, hapticsOn = true, tutorialFinished = false;
 let highContrast = false, leftHanded = false;
+let selectedChallenges: ChallengeId[] = [];
+let nextJourneyHook: RevisitHook | null = null;
 try {
   const saved = JSON.parse(read(PREFERENCES) || '{}');
   if (Object.hasOwn(LANTERNS, saved.lantern)) selectedLantern = saved.lantern;
@@ -38,6 +44,7 @@ try {
   if (Number.isFinite(saved.volume)) audioVolume = Math.max(0, Math.min(1, saved.volume));
   dailyMode = saved.daily === true; ghostOn = saved.ghost !== false; hapticsOn = saved.haptics !== false; tutorialFinished = saved.tutorialFinished === true;
   highContrast = saved.highContrast === true; leftHanded = saved.leftHanded === true;
+  selectedChallenges = normalizeChallengeIds(saved.challenges);
 } catch { /* Defaults remain valid when preferences were cleared or corrupted. */ }
 setAudio(!muted); setVolume(audioVolume); setAmbienceEnabled(ambienceOn);
 let profile = parseProgression(read(PROFILE));
@@ -52,17 +59,28 @@ let dash = false, hudTime = 0, saveTime = 0, toastTimer = 0, pickupTimer = 0, ea
 let shownChoices = '';
 let noticedStage = 0, settlementEndedAt = '', newAchievements: AchievementId[] = [];
 const keys = new Set<string>();
+function settledReceipt(id: string): boolean {
+  return parseProgression(read(PROFILE)).lastSettledRunId === id
+    || parseCareer(read(CAREER)).recordedRunIds.includes(id)
+    || parseMetrics(read(METRICS)).completedIds.includes(id);
+}
 function checkpoint() {
   if (run.status !== 'playing' || mode === 'menu') return true;
+  // A second tab can keep a stale in-memory copy after another tab settles it.
+  if (settledReceipt(run.adventure.id)) return true;
   nightbook = sampleTrail(nightbook, run);
   const saved = writeCheckpoint(serializeRun(run), JSON.stringify(nightbook), undefined, JSON.stringify(metrics));
   if (!saved && !storageWarning) { storageWarning = true; toast('本机存储暂不可用，请暂停并导出当前旅程'); }
   return saved;
 }
-function rememberPreferences() { write(PREFERENCES, JSON.stringify({ lantern: selectedLantern, route: selectedRoute, focus: selectedFocus, muted, ambience: ambienceOn, volume: audioVolume, daily: dailyMode, ghost: ghostOn, haptics: hapticsOn, tutorialFinished, highContrast, leftHanded })); }
+function rememberPreferences() { write(PREFERENCES, JSON.stringify({ lantern: selectedLantern, route: selectedRoute, focus: selectedFocus, challenges: selectedChallenges, muted, ambience: ambienceOn, volume: audioVolume, daily: dailyMode, ghost: ghostOn, haptics: hapticsOn, tutorialFinished, highContrast, leftHanded })); }
 function applyAccessibility() { document.body.classList.toggle('high-contrast', highContrast); document.body.classList.toggle('left-handed', leftHanded); }
 applyAccessibility();
 function resetInput() { keys.clear(); dash = false; scene.resetInput(); }
+function syncFinale() {
+  const tower = run.beacons.find(beacon => !beacon.lit);
+  setFinaleApproach(mode === 'playing' && finalTowerApproach(run) && !!tower && tower.progress >= .25);
+}
 function showMode(next: typeof mode) {
   if (mode === 'result' && next !== 'result') clearPostcard();
   mode = next;
@@ -74,6 +92,7 @@ function showMode(next: typeof mode) {
   $('pause-screen').hidden = next !== 'pause'; $('upgrade-screen').hidden = next !== 'upgrade'; $('result-screen').hidden = next !== 'result';
   $('relic-screen').hidden = next !== 'relic';
   $('encounter-screen').hidden = next !== 'encounter';
+  if (next === 'result') $('result-screen').scrollTop = 0;
   $('hud').classList.toggle('choosing', next === 'upgrade' || next === 'relic' || next === 'encounter');
   if (next !== 'playing') { resetInput(); scene.pauseFeedback(); }
 }
@@ -93,7 +112,7 @@ function updateHUD() {
   const p = run.player, goal = objective(run);
   $('hearts').innerHTML = p.maxHp > 9 ? `<span>♥</span><b>${p.hp}<i>/ ${p.maxHp}</i></b>` : `<span>${'♥'.repeat(Math.max(0, p.hp))}</span><span class="empty">${'♡'.repeat(Math.max(0, p.maxHp - p.hp))}</span>`;
   $('hearts').setAttribute('aria-label', `生命 ${p.hp}/${p.maxHp}`);
-  const remaining = Math.max(0, Math.ceil(180 - run.elapsed));
+  const remaining = Math.max(0, Math.ceil(runDuration(run) - run.elapsed));
   $('timer').textContent = `${Math.floor(remaining / 60).toString().padStart(2, '0')}:${(remaining % 60).toString().padStart(2, '0')}`;
   $('timer').style.color = remaining < 30 ? 'var(--coral)' : '';
   $('cargo').textContent = `✦ ${run.cargo}`;
@@ -137,7 +156,7 @@ function updateHUD() {
   const awakeLabel = run.expedition.awakenings.map(id => `${AWAKENINGS[id].icon} ${AWAKENINGS[id].name}`).join(' · ');
   if ($('awakening-strip').textContent !== awakeLabel) $('awakening-strip').textContent = awakeLabel;
   const stage = run.bossSpawned ? '最后一程' : run.elapsed >= 45 ? '夜潮涌动 · 双倍增援' : run.elapsed >= 22 ? '雾色渐浓 · 吐雾者出没' : '初入夜路';
-  $('phase-label').textContent = stage;
+  $('phase-label').textContent = stage + (run.challenges?.length ? ` · ${run.challenges.length}重誓约` : '');
   $('elite-warning').hidden = run.bossSpawned || run.expedition.nextElite - run.elapsed > 2.2 || run.expedition.nextElite <= run.elapsed;
   const mapPlayer = document.getElementById('map-player')!;
   mapPlayer.setAttribute('cx', String(p.x / 10)); mapPlayer.setAttribute('cy', String(p.y / 10));
@@ -164,10 +183,10 @@ function showEncounter() {
   const site = run.adventure.sites.find(item => item.id === run.adventure.pendingSite);
   $('encounter-title').textContent = site?.kind === 'spring' ? '月露驿亭，为你留了一盏茶' : '观星碑，回响着未寄出的信';
   $('encounter-copy').textContent = '选择一份馈赠 · 世界与计时都已暂停';
-  $('encounter-options').innerHTML = run.adventure.boonChoices.map(id => `<button class="encounter-card" data-boon="${id}" style="--item-color:${BOONS[id].color}"><span>${BOONS[id].icon}</span><small>夜路奇遇</small><strong>${BOONS[id].name}</strong><p>${boonPreview(run, id)}</p><i>收下馈赠 ↗</i></button>`).join('');
+  $('encounter-options').innerHTML = run.adventure.boonChoices.map(id => `<button class="encounter-card ${id === 'parcel' ? 'risk-card' : ''}" data-boon="${id}" style="--item-color:${BOONS[id].color}"><span>${BOONS[id].icon}</span><small>${id === 'parcel' ? '有代价的邮包 · 可不领取' : '夜路奇遇'}</small><strong>${BOONS[id].name}</strong><p>${boonPreview(run, id)}</p><i>${id === 'parcel' ? '接受收益与风险 ↗' : '收下馈赠 ↗'}</i></button>`).join('');
   $('encounter-options').querySelectorAll<HTMLButtonElement>('[data-boon]').forEach(button => button.addEventListener('click', () => {
     if (!chooseBoon(run, button.dataset.boon as BoonId)) return;
-    shownChoices = ''; sound('relic'); checkpoint(); resumeAction();
+    shownChoices = ''; sound('relic'); if (button.dataset.boon === 'parcel') toast('邮包已收下 · +20货物，接下来3只夜兽变强'); checkpoint(); resumeAction();
   }));
   checkpoint(); updateHUD();
 }
@@ -219,22 +238,44 @@ function showUpgrades() {
   sound('level'); checkpoint();
 }
 function finish() {
+  if (settledReceipt(run.adventure.id)) {
+    run.rewardClaimed = true;
+    profile = parseProgression(read(PROFILE)); career = parseCareer(read(CAREER));
+    nightbook = parseNightbook(read(NIGHTBOOK)); metrics = parseMetrics(read(METRICS));
+    if (mode === 'result') return;
+    nextJourneyHook = null; showMode('result'); clearPostcard();
+    $('result-label').textContent = 'ALREADY RECORDED'; $('result-title').textContent = '这趟夜行，已经记下';
+    $('result-copy').textContent = '另一页面已经完成结算，邮票与记录只记一次。';
+    $('result-rating').hidden = true; document.querySelector<HTMLElement>('.result-stats')!.hidden = true;
+    $('result-hook').textContent = '信已收好。从起点出发，再写一段新夜路。';
+    $('replay-button').innerHTML = '<span>开启另一趟夜行</span><span>↗</span>';
+    for (const id of ['first-night-reflection', 'challenge-reward', 'result-new-stars', 'result-letter']) $(id).hidden = true;
+    $('build-summary').textContent = ''; $('result-earnings').textContent = '奖励已记入生涯';
+    for (const id of ['replay-button', 'result-menu', 'result-workshop', 'result-career']) $<HTMLButtonElement>(id).disabled = false;
+    updateMenu(); return;
+  }
+  $('result-rating').hidden = false; document.querySelector<HTMLElement>('.result-stats')!.hidden = false;
   const win = run.status === 'won';
   const nextProfile = parseProgression(read(PROFILE));
   run.rewardClaimed = nextProfile.lastSettledRunId === run.adventure.id;
   const payout = settleRun(run, nextProfile);
   if (payout > 0) earnedStamps = payout;
-  const score = Math.max(0, run.delivered * 10 + run.kills * 3 + run.expedition.eliteKills * 40 + run.expedition.awakenings.length * 100 + (win ? 1000 + Math.floor(180 - run.elapsed) * 3 : 0));
+  const appraisal = appraiseRun(run);
+  const score = Math.max(0, run.delivered * 10 + run.kills * 3 + run.expedition.eliteKills * 40 + run.expedition.awakenings.length * 100 + (win ? 1000 + Math.floor(runDuration(run) - run.elapsed) * 3 : 0));
   settlementEndedAt ||= new Date().toISOString();
   const summary: CareerSummary = {
     id: run.adventure.id, endedAt: settlementEndedAt, result: win ? 'won' : 'lost',
     lantern: run.expedition.lantern, route: run.expedition.route,
-    elapsed: Math.min(WORLD.duration, run.elapsed), score, kills: run.kills, level: run.level,
+    elapsed: Math.min(runDuration(run), run.elapsed), score, kills: run.kills, level: run.level,
     beacons: run.beacons.filter(beacon => beacon.lit).length, eliteKills: run.expedition.eliteKills,
     comboBest: run.comboBest, relics: [...run.expedition.relics], awakenings: [...run.expedition.awakenings],
-    upgrades: { ...run.upgrades }, focus: run.adventure.focus, encounters: run.adventure.boons.length
+    upgrades: { ...run.upgrades }, focus: run.adventure.focus, encounters: run.adventure.boons.length,
+    grade: appraisal.grade, ratingScore: appraisal.score, damageTaken: run.adventure.damageTaken,
+    deliveryReplies: run.deliveryReplies ? [...run.deliveryReplies] : [null, null, null], challenges: [...(run.challenges ?? [])],
+    ...(run.workshop ? { workshop: run.workshop } : {})
   };
   const existingCareer = parseCareer(read(CAREER));
+  nextJourneyHook = revisitHook(run, existingCareer);
   const recorded = recordRun(existingCareer, summary);
   const canRecord = recorded.recorded || existingCareer.recordedRunIds.includes(summary.id);
   for (const id of recorded.added) if (!newAchievements.includes(id)) newAchievements.push(id);
@@ -253,12 +294,17 @@ function finish() {
   $('result-label').textContent = win ? 'DELIVERED BEFORE DAWN' : 'THE NIGHT REMEMBERS';
   $('result-title').textContent = win ? '整片夜空，都亮了' : run.player.hp <= 0 ? '今晚，先歇一歇' : '天亮了，明夜再会';
   const focus = FOCUSES[run.adventure.focus];
-  const missing = focusSkillIds(run.adventure.focus).filter(id => (run.upgrades[id] ?? 0) < 2);
   const recap = firstNightReflection(run);
   $('first-night-reflection').hidden = !recap; $('first-night-reflection').textContent = recap ?? '';
-  const advice = missing.length ? `${focus.name}还差${missing.map(id => `${UPGRADES[id].name}${2 - (run.upgrades[id] ?? 0)}阶`).join('、')}；跟随指引补齐后自动觉醒。`
-    : run.adventure.boons.length === 0 ? '下一趟可以沿星图寻找驿亭与观星碑，松手停留后获得额外馈赠。' : '试试另一盏灯，或挑战月蚀小径，留下一条不同的星路。';
-  $('result-copy').textContent = win ? `最后一封信已送达。${advice}` : `${run.beacons.filter(beacon => beacon.lit).length}/3座灯塔 · ${Math.round(run.elapsed)}秒夜行。${advice}`;
+  $('result-copy').textContent = win ? '最后一封信已送达。今夜的章，属于你。' : `${run.beacons.filter(beacon => beacon.lit).length}/3座灯塔 · ${Math.round(run.elapsed)}秒夜行。灯还在，歇好再走。`;
+  $('result-hook').textContent = nextJourneyHook.text;
+  $('replay-button').innerHTML = `<span>${nextJourneyHook.actionLabel}</span><span>↗</span>`;
+  $('result-rating').innerHTML = `<div class="grade-stamp grade-${appraisal.grade}">${appraisal.grade}<small>NIGHT POST</small></div><div><strong>${appraisal.grade} 级夜行 · ${appraisal.score} / 100</strong><p>${appraisal.parts.map(part => `${part.label} ${part.points}/${part.max}`).join(' · ')}</p><button id="rating-explain" class="rating-explain">这一枚章怎样评定？</button></div>`;
+  $('rating-explain').addEventListener('click', openRatingGuide);
+  const cleared = run.status === 'won' ? challengeLevel(run.challenges) : 0;
+  const newHonor = banked && cleared > (existingCareer.challengeBest ?? 0);
+  $('challenge-reward').hidden = !newHonor;
+  $('challenge-reward').textContent = newHonor ? `誓约已成 · 解锁「${challengeCosmetic(cleared).title}」与${challengeCosmetic(cleared).frameName}。只作外观，不增加属性。` : '';
   $('result-beacons').textContent = String(run.beacons.filter(beacon => beacon.lit).length);
   $('result-kills').textContent = String(run.kills);
   $('result-time').textContent = `${Math.floor(run.elapsed / 60)}:${Math.floor(run.elapsed % 60).toString().padStart(2, '0')}`;
@@ -277,13 +323,14 @@ function tick(dt: number, input: Input) {
   if (mode !== 'playing') return;
   const x = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
   const y = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
+  syncFinale();
   step(run, { x: x || input.x, y: y || input.y, dash }, dt); dash = false;
   nightbook = sampleTrail(nightbook, run);
   if (!tutorialFinished && run.lessons && Object.values(run.lessons).every(Boolean)) { tutorialFinished = true; rememberPreferences(); }
   const collected = run.events.filter(event => event.kind === 'pickup');
   if (collected.length) showPickupFeedback(collected.reduce((sum, event) => sum + (event.cargo ?? 0), 0), collected.reduce((sum, event) => sum + (event.xp ?? 0), 0));
   for (const e of run.events) {
-    if (e.kind === 'deliver') { setDeliveryStage(Math.max(0, run.beacons.filter(b => b.lit).length - 1)); toast(`灯塔已点亮 ${run.beacons.filter(b => b.lit).length}/3 · 收到一页手记`); }
+    if (e.kind === 'deliver') { if (run.beacons.every(beacon => beacon.lit)) completeFinale(); setDeliveryStage(Math.max(0, run.beacons.filter(b => b.lit).length - 1)); toast(`灯塔已点亮 ${run.beacons.filter(b => b.lit).length}/3 · 收到一页手记`); }
     if (e.kind === 'lesson') {
       if (e.id === 'boss-warning') toast('夜巡者正在蓄力 · 首轮光弹会稍慢，向侧面走再闪避');
       if (e.id === 'attack') toast('灯火会自动攻击 · 移动躲开夜兽');
@@ -293,8 +340,10 @@ function tick(dt: number, input: Input) {
     if (e.kind === 'dash') $('dash-button').classList.remove('first-threat');
     if (e.kind === 'boss' && !run.events.some(event => event.kind === 'lesson' && event.id === 'boss-warning')) toast(run.bossDefeated ? '夜巡者已离去 · 回到中央信箱！' : '夜巡者出现 · 保持移动！');
     if (e.kind === 'combo') { toast(`✦ ${run.combo} 连杀 · 额外 +2 星光`); sound('combo'); }
+    if (e.kind === 'boon' && e.id === 'parcel') toast('邮包已收下 · +20货物，接下来3只夜兽将精英化');
     if (e.kind === 'ward') toast('灯罩护符替你挡下了攻击');
   }
+  syncFinale();
   if (run.status !== 'playing') { finish(); return; }
   if (run.adventure.boonChoices.length) { showEncounter(); updateHUD(); return; }
   if (run.expedition.relicChoices.length) { showRelics(); updateHUD(); return; }
@@ -345,10 +394,12 @@ game.events.once(Phaser.Core.Events.DESTROY, () => {
 function start(restore = false) {
   activateAudio();
   profile = parseProgression(read(PROFILE));
+  career = parseCareer(read(CAREER));
+  setFinaleApproach(false);
   const restored = restore ? resumableSave() : null;
   nightbook = parseNightbook(read(NIGHTBOOK)); metrics = parseMetrics(read(METRICS));
   const day = dailyMode ? localDateKey() : null;
-  run = restored ?? createRun(day ? dailySeed(day) : Date.now() >>> 0, profile, { lantern: selectedLantern, route: selectedRoute, focus: selectedFocus, runId: crypto.randomUUID(), tutorial: !tutorialFinished, firstJourney: profile.runs === 0 });
+  run = restored ?? createRun(day ? dailySeed(day) : Date.now() >>> 0, profile, { lantern: selectedLantern, route: selectedRoute, focus: selectedFocus, runId: crypto.randomUUID(), tutorial: !tutorialFinished, firstJourney: profile.runs === 0, challenges: career.wins > 0 ? selectedChallenges : [] });
   nightbook = beginTrail(nightbook, run, restored ? nightbook.currentTrail?.runId === run.adventure.id ? nightbook.currentTrail.day : null : day);
   metrics = beginMetrics(metrics, run.adventure.id);
   $('dash-button').classList.remove('first-threat'); setDeliveryStage(Math.max(0, run.beacons.filter(beacon => beacon.lit).length - 1));
@@ -364,16 +415,19 @@ function start(restore = false) {
 function pause() {
   if (mode !== 'playing') return;
   checkpoint(); showMode('pause');
-  $('pause-build').innerHTML = `<div>${LANTERNS[run.expedition.lantern].icon} ${LANTERNS[run.expedition.lantern].name} <i>·</i> ${ROUTES[run.expedition.route].name}</div><small>${FOCUSES[run.adventure.focus].name} · 奇遇 ${run.adventure.boons.length}/2 · ${$('phase-label').textContent}</small><p>伤害 ${Math.round(run.player.damage)} <i>·</i> 攻击间隔 ${run.player.fireRate.toFixed(2)}s <i>·</i> 击退 ${run.kills}</p><div>${run.expedition.relics.map(id => `<span style="color:${RELICS[id].color}">${RELICS[id].icon} ${RELICS[id].name}</span>`).join(' ') || '<span>点亮灯塔，收获第一件遗物。</span>'}</div>`;
+  $('pause-build').innerHTML = `<div>${LANTERNS[run.expedition.lantern].icon} ${LANTERNS[run.expedition.lantern].name} <i>·</i> ${ROUTES[run.expedition.route].name}</div><small>${FOCUSES[run.adventure.focus].name} · 奇遇 ${run.adventure.boons.length}/2 · ${$('phase-label').textContent}</small>${run.challenges?.length ? `<span class="challenge-run">${run.challenges.map(id => CHALLENGES[id].name).join(' · ')}</span>` : ''}<p>伤害 ${Math.round(run.player.damage)} <i>·</i> 攻击间隔 ${run.player.fireRate.toFixed(2)}s <i>·</i> 击退 ${run.kills}</p><div>${run.expedition.relics.map(id => `<span style="color:${RELICS[id].color}">${RELICS[id].icon} ${RELICS[id].name}</span>`).join(' ') || '<span>点亮灯塔，收获第一件遗物。</span>'}</div>`;
 }
 function updateMenu() {
   $('resume-button').hidden = !resumableSave();
   $('menu-stamps').textContent = `✦ ${profile.stamps}`;
   const best = Number(read(BEST)); $('best-score').textContent = best ? `最佳夜行 ${best} 分` : '尚无投递记录';
+  $('menu-postmaster').innerHTML = postmasterMarkup(postmasterLine(parseCareer(read(CAREER))));
   $('loadout-label').textContent = `${LANTERNS[selectedLantern].icon} ${LANTERNS[selectedLantern].name} · ${ROUTES[selectedRoute].name}`;
-  $('focus-label').textContent = `${FOCUSES[selectedFocus].icon} ${FOCUSES[selectedFocus].name} · 流派指引`;
   career = parseCareer(read(CAREER));
-  $('career-title').textContent = career.title ? ACHIEVEMENTS[career.title].title : '尚待书写的星路';
+  const rules = career.wins > 0 ? selectedChallenges.length : 0;
+  $('focus-label').textContent = `${FOCUSES[selectedFocus].icon} ${FOCUSES[selectedFocus].name}${rules ? ` · ${rules}重誓约` : ''}`;
+  career = parseCareer(read(CAREER));
+  $('career-title').textContent = career.title ? ACHIEVEMENTS[career.title].title : career.challengeBest ? challengeCosmetic(career.challengeBest).title : '尚待书写的星路';
   $('career-progress').textContent = `${career.unlocked.length} / 8 →`;
   const day = localDateKey();
   $('daily-open').setAttribute('aria-pressed', String(dailyMode));
@@ -394,7 +448,11 @@ function preparePostcard() {
   const data: PostcardData = {
     won: run.status === 'won', beacons: run.beacons.filter(beacon => beacon.lit).length, kills: run.kills, level: run.level, elapsed: run.elapsed,
     lanternName: LANTERNS[run.expedition.lantern].name, routeName: ROUTES[run.expedition.route].name, focusName: FOCUSES[run.adventure.focus].name,
-    ...(trail?.day ? { day: trail.day } : {}), seed: run.seed, note: closingNote(run.seed, run.status === 'won' ? 'won' : 'lost')
+    ...(trail?.day ? { day: trail.day } : {}), seed: run.seed,
+    grade: appraiseRun(run).grade, ratingScore: appraiseRun(run).score,
+    workshop: run.workshop,
+    challengeLevel: challengeLevel(run.challenges), challengeNames: (run.challenges ?? []).map(id => CHALLENGES[id].name),
+    note: postcardNote(run.deliveryReplies) ?? closingNote(run.seed, run.status === 'won' ? 'won' : 'lost')
   };
   postcardData = data;
   void document.fonts.ready.then(() => ticket === postcardTicket && mode === 'result' ? createPostcard(data) : null).then(blob => {
@@ -441,7 +499,11 @@ $('back-menu').addEventListener('click', () => {
   if (!checkpoint()) { toast('进度暂未保存，请先在暂停页导出备份'); return; }
   showMode('menu'); updateMenu();
 });
-$('replay-button').addEventListener('click', () => start());
+$('replay-button').addEventListener('click', () => {
+  if (nextJourneyHook?.suggestion) { selectedLantern = nextJourneyHook.suggestion.lantern; selectedFocus = nextJourneyHook.suggestion.focus; rememberPreferences(); }
+  if (nextJourneyHook?.actionLabel === '去挑一条夜行誓约') { showMode('menu'); updateMenu(); openLoadout(); return; }
+  start();
+});
 $('result-menu').addEventListener('click', () => { showMode('menu'); run = createRun(); updateMenu(); });
 $('result-workshop').addEventListener('click', () => openWorkshop());
 $('result-career').addEventListener('click', openCareer);
@@ -475,9 +537,22 @@ window.addEventListener('pagehide', backgroundGame);
 window.addEventListener('pageshow', foregroundGame);
 
 const infoDialog = $<HTMLDialogElement>('info-dialog');
-function info(html: string) { $('info-content').innerHTML = html; if (!infoDialog.open) infoDialog.showModal(); }
+const postofficeDialog = $<HTMLDialogElement>('postoffice-dialog');
+$('postoffice-open').addEventListener('click', () => {
+  career = parseCareer(read(CAREER));
+  $('office-postmaster').innerHTML = postmasterMarkup(postmasterLine(career));
+  $('challenge-title').hidden = !career.challengeBest;
+  $('challenge-title').textContent = career.challengeBest ? `誓约称号 · ${challengeCosmetic(career.challengeBest).title} / ${challengeCosmetic(career.challengeBest).frameName}` : '';
+  postofficeDialog.showModal();
+});
+$('postoffice-close').addEventListener('click', () => postofficeDialog.close());
+function openRatingGuide() {
+  const appraisal = appraiseRun(run);
+  info(`<div class="small-label">THE NIGHT POSTMARK</div><h2>每一枚章，都有来由</h2><p>${appraisal.detail}</p><table><thead><tr><th>分项</th><th>本趟</th><th>满分</th></tr></thead><tbody>${appraisal.parts.map(part => `<tr><td>${part.label}</td><td>${part.points}</td><td>${part.max}</td></tr>`).join('')}</tbody></table><p>点亮每塔10分，通关再5分；通关才按剩余时间比例获最多20分。最高连击每次1分，上限20分；护灯15分起，每次受伤扣3分；回信普通2、连击3、满仓4、残血1分，总计最多10分。</p><p class="note">这是本机夜行评级。工坊、地图种子、路线和誓约都会影响难度；明信片同时保留种子、规则与工坊（灯火 / 邮差 / 口袋）等级。旧记录没有的送达质量不补造。</p>`);
+}
+function info(html: string) { $<HTMLDialogElement>('postoffice-dialog').close(); $('info-content').innerHTML = html; if (!infoDialog.open) infoDialog.showModal(); }
 $('dialog-close').addEventListener('click', () => infoDialog.close());
-function openHelp() { info(`<div class="small-label">YOUR FIRST NIGHT</div><h2>让星光，照亮这趟夜行</h2><ol><li><strong>拖动空白处移动，松手停下。</strong>灯火自动攻击，右下角闪避穿过危险。电脑用方向键 / WASD，空格闪避。</li><li>拾取星光分别获得<strong>灯塔货物和升级经验</strong>；强怪和后期掉落更多经验。</li><li>开局可选<strong>流派指引</strong>，升级会保留一项尚未到2阶的对应技能，六档品质概率不变。两种技能都到2阶，会自动组合觉醒；也可选随心夜行完全随机。</li><li>跟随金色指引点亮三塔，选择三件遗物。星图的<strong>菱形是可选奇遇</strong>，靠近后松手停留，选择治疗、经验、货物或额外重抽；不去也能通关。</li><li>留意阶段与精英预警；首领低血后进入月蚀形态。点亮三塔、击退首领，再返回中央信箱。</li><li>每局结束都带回邮票，工坊可永久强化；生涯手册会记住最近构筑、发现与成就，并解锁外观称号。</li></ol><p class="note">三分钟是本次夜行的上限。所有选择、暂停和查看手册时计时停止。基础重抽两次，观星碑可额外补充。旧工坊和邮票保留。</p>`); }
+function openHelp() { info(`<div class="small-label">YOUR FIRST NIGHT</div><h2>让星光，照亮这趟夜行</h2><ol><li><strong>拖动空白处移动，松手停下。</strong>灯火自动攻击，右下角闪避穿过危险。电脑用方向键 / WASD，空格闪避。</li><li>拾取星光分别获得<strong>灯塔货物和升级经验</strong>；强怪和后期掉落更多经验。</li><li>开局可选<strong>流派指引</strong>，升级会保留一项尚未到2阶的对应技能，六档品质概率不变。两种技能都到2阶，会自动组合觉醒；也可选随心夜行完全随机。</li><li>跟随金色指引点亮三塔，选择三件遗物。星图的<strong>菱形是可选奇遇</strong>，靠近后松手停留，选择治疗、经验、货物或额外重抽；发光邮包有明确代价，可以不领。</li><li>留意阶段与精英预警；首领低血后进入月蚀形态。点亮三塔、击退首领，再返回中央信箱。</li><li>每局结束都带回邮票，工坊可永久强化；生涯手册会记住最近构筑、发现与成就，并解锁外观称号。</li></ol><p class="note">普通夜行上限三分钟，九十秒誓约上限90秒。所有选择、暂停和查看手册时计时停止。基础重抽两次，观星碑可额外补充。旧工坊和邮票保留。</p>`); }
 function openReference() { info(`<div class="small-label">DESIGN FIELD NOTES · 2026.12.14</div><h2>从不同游戏，学会更好的选择</h2><p><a href="https://www.playbalatro.com/" target="_blank" rel="noopener">Balatro</a>的组合乐趣启发了流派指引与卡片关联提示；<a href="https://hollowknightsilksong.com/" target="_blank" rel="noopener">丝之歌</a>的探索与战斗可读性启发了夜路奇遇和危险预告。</p><p><a href="https://www.ballxpit.com/" target="_blank" rel="noopener">BALL x PIT</a>的阶段目标，以及<a href="https://store.steampowered.com/app/1145350/" target="_blank" rel="noopener">Hades II</a>、<a href="https://store.steampowered.com/app/3405340/" target="_blank" rel="noopener">Megabonk</a>的商店介绍，也提供了短局成长与路线变化的参考。</p><p>星夜邮差把这些原则做成自己的流派、驿亭、星图和生涯记录。角色、美术、规则和声音均为本项目原创。</p><p class="note">本轮读取了三款游戏官网；Hades II与Megabonk参考官方商店索引摘要。12月14日实时榜与完整玩家评论未取得，旧12月6日榜单快照仅作背景，不代表今天排名。</p>`); }
 $('loadout-open').addEventListener('click', openLoadout);
 $('journal-open').addEventListener('click', () => openJournal(false));
@@ -486,6 +561,7 @@ $('settings-open').addEventListener('click', openSettings);
 $('pause-settings').addEventListener('click', openSettings);
 $('build-open').addEventListener('click', () => openJournal(true));
 function openLoadout() {
+  career = parseCareer(read(CAREER));
   info(`<div class="small-label">BEFORE THE NIGHT</div><h2>今夜，带哪一盏灯？</h2><p>不同的起点，让每次夜行都有新搭配。工坊成长会同时生效。</p><div class="loadout-grid">${(Object.keys(LANTERNS) as LanternId[]).map(id => { const item = LANTERNS[id]; return `<button class="loadout-card" data-lantern="${id}" aria-pressed="${selectedLantern === id}" style="--item-color:${item.color}"><span>${item.icon}</span><strong>${item.name}</strong><small>${item.description}</small></button>`; }).join('')}</div><h3 class="section-label">选择夜路</h3><div class="route-grid">${(Object.keys(ROUTES) as RouteId[]).map(id => { const item = ROUTES[id]; return `<button class="route-card" data-route="${id}" aria-pressed="${selectedRoute === id}" style="--item-color:${item.color}"><strong>${item.icon} ${item.name}</strong><small>${item.description}</small></button>`; }).join('')}</div><button class="primary-button dialog-primary" id="loadout-done">准备好了 <span>→</span></button>`);
   $('info-content').querySelectorAll<HTMLButtonElement>('[data-lantern]').forEach(button => button.addEventListener('click', () => {
     selectedLantern = button.dataset.lantern as LanternId; rememberPreferences(); updateMenu();
@@ -500,11 +576,26 @@ function openLoadout() {
     selectedFocus = button.dataset.focus as FocusId; rememberPreferences(); updateMenu();
     $('info-content').querySelectorAll<HTMLButtonElement>('[data-focus]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
   }));
+  const challengeMarkup = `<h3 class="section-label">夜行誓约 <small>可叠加 · 只解锁外观</small></h3><p class="challenge-caption">${career.wins > 0 ? '挑选想验证的难题。每一重都改变本局规则，工坊成长照常；失败不丢邮票。' : '完成一次夜行后开放。先把第一封完整的信送回家，普通夜路已经准备好了。'}</p><div class="challenge-list">${CHALLENGE_IDS.map(id => `<button class="challenge-choice" data-challenge="${id}" aria-pressed="${career.wins > 0 && selectedChallenges.includes(id)}" ${career.wins > 0 ? '' : 'disabled'}><span class="challenge-check">${selectedChallenges.includes(id) && career.wins > 0 ? '✓' : CHALLENGES[id].icon}</span><span><strong>${CHALLENGES[id].name}</strong><small>${CHALLENGES[id].description}</small></span></button>`).join('')}</div><button id="challenge-reset" class="challenge-reset" ${career.wins > 0 ? '' : 'hidden'}>放下誓约，走普通夜路</button><p class="challenge-caption">叠加1 / 2 / 3 / 4重并通关，依次获得青铜、月银、星金、极夜边框与对应称号。没有额外属性或邮票倍率。</p>${career.challengeBest ? `<p class="postoffice-title">已解锁 · ${challengeCosmetic(career.challengeBest).title} / ${challengeCosmetic(career.challengeBest).frameName}</p>` : ''}`;
+  $('loadout-done').insertAdjacentHTML('beforebegin', challengeMarkup);
+  const refreshChallenges = () => {
+    $('info-content').querySelectorAll<HTMLButtonElement>('[data-challenge]').forEach(button => {
+      const id = button.dataset.challenge as ChallengeId, on = selectedChallenges.includes(id);
+      button.setAttribute('aria-pressed', String(on)); button.querySelector('.challenge-check')!.textContent = on ? '✓' : CHALLENGES[id].icon;
+    }); rememberPreferences(); updateMenu();
+  };
+  $('info-content').querySelectorAll<HTMLButtonElement>('[data-challenge]').forEach(button => button.addEventListener('click', () => {
+    if (career.wins === 0) return;
+    const id = button.dataset.challenge as ChallengeId;
+    selectedChallenges = normalizeChallengeIds(selectedChallenges.includes(id) ? selectedChallenges.filter(item => item !== id) : [...selectedChallenges, id]); refreshChallenges();
+  }));
+  $('challenge-reset').addEventListener('click', () => { selectedChallenges = []; refreshChallenges(); });
   $('loadout-done').addEventListener('click', () => infoDialog.close());
 }
 function openCareer() {
   career = parseCareer(read(CAREER));
   info(careerMarkup(career));
+  if (career.challengeBest) $('info-content').querySelector('h2')!.insertAdjacentHTML('afterend', `<p class="postoffice-title">誓约称号 · ${challengeCosmetic(career.challengeBest).title}<br>已获得${challengeCosmetic(career.challengeBest).frameName} · 最高${career.challengeBest}重通关</p>`);
   $<HTMLSelectElement>('career-title-select').addEventListener('change', event => {
     const value = (event.currentTarget as HTMLSelectElement).value;
     const next = selectTitle(career, value === '' ? null : value as AchievementId);
@@ -592,6 +683,7 @@ function openSettings() {
 }
 $('workshop-open').addEventListener('click', () => openWorkshop());
 function openWorkshop() {
+  $<HTMLDialogElement>('postoffice-dialog').close();
   profile = parseProgression(read(PROFILE));
   const order: ProgressionId[] = ['lamp', 'courier', 'firefly'];
   $('info-content').innerHTML = `<div class="small-label">POST OFFICE WORKSHOP</div><h2>每一趟夜行，都让你更强</h2><p class="workshop-balance">邮票余额 <strong>✦ ${profile.stamps}</strong>　·　已走夜路 ${profile.runs} 趟</p><div class="workshop-upgrades">${order.map(id => {
@@ -613,6 +705,7 @@ function openWorkshop() {
     sound('deliver');
     openWorkshop();
   }));
+  $('info-content').querySelector('h2')!.insertAdjacentHTML('afterend', postmasterMarkup(postmasterLine(parseCareer(read(CAREER)))));
   if (!infoDialog.open) infoDialog.showModal();
 }
 let installPrompt: (Event & { prompt: () => Promise<void> }) | null = null;
@@ -651,7 +744,7 @@ if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
     setHealth: (hp: number) => { run.player.hp = Math.min(run.player.maxHp, Math.max(1, hp)); updateHUD(); },
     spawnEnemy: (kind: 'moth' | 'beetle' | 'wisp' | 'spitter' | 'boss', x: number, y: number, hp = 100) => { run.enemies.push({ id: run.nextId++, x, y, hp, maxHp: hp, speed: 0, radius: kind === 'boss' ? 36 : 21, kind, hit: 0, attack: 2, orbitHit: 0 }); },
     setStats: (data: { kills?: number; comboBest?: number }) => { if (data.kills !== undefined) run.kills = data.kills; if (data.comboBest !== undefined) run.comboBest = data.comboBest; updateHUD(); },
-    setClock: (elapsed: number) => { run.elapsed = Math.max(0, Math.min(179, elapsed)); run.expedition.nextElite = (Math.floor(run.elapsed / 18) + 1) * 18; updateHUD(); },
+    setClock: (elapsed: number) => { run.elapsed = Math.max(0, Math.min(runDuration(run) - .001, elapsed)); run.expedition.nextElite = (Math.floor(run.elapsed / 18) + 1) * 18; updateHUD(); },
     telegraphBoss: () => { const boss = run.enemies.find(enemy => enemy.kind === 'boss'); if (boss) boss.attack = .5; },
     dropPickup: (cargo: number, xp: number, offset = 80) => { run.pickups.push({ id: run.nextId++, x: Math.max(20, Math.min(WORLD.width - 20, run.player.x + offset)), y: Math.max(20, Math.min(WORLD.height - 20, run.player.y + offset * .35)), value: cargo, xp }); },
     emitVisual: (kind: Extract<Run['events'][number]['kind'], 'hit' | 'kill' | 'deliver' | 'awakening' | 'relic' | 'nova'>) => { run.events.push({ kind, x: run.player.x, y: run.player.y, ...(kind === 'awakening' ? { id: 'storm' } : kind === 'relic' ? { id: 'prism' } : {}) }); },

@@ -181,6 +181,27 @@ export function recordNightbook(book: Nightbook, run: Run): { nightbook: Nightbo
   return validateNightbook(JSON.stringify(next)) ? { nightbook: next, recorded: true, addedLetter } : none;
 }
 
+/** The three delivery moments inform the courier's own handwriting on the postcard. */
+const POSTMARK_NOTES: Record<DeliveryVariant, string> = {
+  critical: '有一封信，我在灯快灭时才送到。还好没让你等太久。',
+  full: '这一夜的星光比信里写的还满，多出来的，就留给路上的人。',
+  combo: '一路追着星光小跑，连风都跟不上。今夜的路格外短。',
+  quiet: '信都稳稳放下了。没有惊险，只有刚够用的光——这样也好。'
+};
+const NOTE_PRIORITY: readonly DeliveryVariant[] = ['critical', 'combo', 'full', 'quiet'];
+
+/**
+ * A courier-voice keepsake drawn from what actually happened at the towers.
+ * The recipient replies are second-person; this note is the courier's own hand,
+ * so it never reuses those lines. Returns null when no tower was reached,
+ * letting the caller fall back to the seed-based closing note.
+ */
+export function postcardNote(replies: (DeliveryVariant | null)[] | undefined): string | null {
+  if (!Array.isArray(replies)) return null;
+  for (const variant of NOTE_PRIORITY) if (replies.includes(variant)) return POSTMARK_NOTES[variant];
+  return null;
+}
+
 export function closingNote(seed: number, result: 'won' | 'lost'): string {
   const notes = result === 'won' ? [
     '今夜的星光，已经平安送到。', '你走过的夜路，明天会有回声。', '最后一封信送达时，天边刚好亮起。', '小小的灯火，也能照亮很远的地方。'

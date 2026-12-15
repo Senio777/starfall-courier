@@ -7,7 +7,7 @@
 - 在仓库页面选择 **Code → Download ZIP**，解压后进入 `starfall-courier-main/source`。
 - 或直接下载：[main 分支 ZIP](https://codeload.github.com/Senio777/starfall-courier/zip/refs/heads/main)。
 - 只想阅读或取一个文件：[浏览 source](https://github.com/Senio777/starfall-courier/tree/main/source)，打开文件后点 **Raw**。
-- GitHub 线路不通时，可直接使用本次交付的本地 `StarfallCourier-source-v0.7.0.zip`，它包含同一份完整工程。
+- GitHub 线路不通时，可直接使用本次交付的本地 `StarfallCourier-source-v0.8.0.zip`，它包含同一份完整工程。
 
 不需要租服务器、Mac 或 Xcode。开发推荐 Node.js 24，也支持 22.12 或更新版本；首次安装 npm 依赖需要网络连接。
 

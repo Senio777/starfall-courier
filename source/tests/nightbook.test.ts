@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRun } from '../src/simulation.ts';
 import {
   NIGHTBOOK, MAX_TRAIL_POINTS, LETTERS, createNightbook, parseNightbook, validateNightbook,
-  localDateKey, dailySeed, beginTrail, sampleTrail, recordNightbook, letterFragments, closingNote
+  localDateKey, dailySeed, beginTrail, sampleTrail, recordNightbook, letterFragments, postcardNote, closingNote
 } from '../src/nightbook.ts';
 
 test('daily maps use local calendar dates and stable seeds, without run identity collisions', () => {
@@ -128,6 +128,23 @@ test('a playing journey cannot settle and closing notes are stable for a replaye
   assert.equal(closingNote(8, 'won'), closingNote(8, 'won'));
   assert.notEqual(closingNote(8, 'won'), closingNote(8, 'lost'));
   assert.equal(typeof NIGHTBOOK, 'string');
+});
+
+test('postcard notes describe the real delivery moments and fall back when no tower was reached', () => {
+  // 一次都没送到（失败局）—— 交给 closingNote 兜底，不编造送达故事
+  assert.equal(postcardNote(undefined), null);
+  assert.equal(postcardNote([null, null, null]), null);
+  assert.equal(postcardNote([]), null);
+  // 四种送达各有邮差视角的手记，且互不重复
+  const notes = (['critical', 'full', 'combo', 'quiet'] as const).map(variant => postcardNote([variant]));
+  notes.forEach(note => assert.equal(typeof note, 'string'));
+  assert.equal(new Set(notes).size, 4, '四种送达手记必须各不相同');
+  // 优先级：最惊险的一次胜出，而不是数组里的最后一次
+  assert.equal(postcardNote(['quiet', 'full', 'combo', 'critical']), postcardNote(['critical']));
+  assert.equal(postcardNote(['full', 'quiet', 'combo']), postcardNote(['combo']));
+  assert.equal(postcardNote(['quiet', 'full']), postcardNote(['full']));
+  // 与按种子随机抽的旧文案不同：同一局的手记由真实送达决定
+  assert.notEqual(postcardNote(['quiet']), closingNote(8, 'won'));
 });
 
 test('nightbook validation rejects oversized, unsafe and mismatched history without partial recovery', () => {

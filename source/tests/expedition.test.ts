@@ -26,7 +26,7 @@ test('beacons offer three unique unowned relics and freeze every world timer unt
   const run = rules.createRun(12);
   for (const beacon of run.beacons) {
     run.player.x = beacon.x; run.player.y = beacon.y; run.cargo = rules.cargoRequired(run);
-    for (let i = 0; i < 8; i++) rules.step(run, idle, .1);
+    for (let i = 0; i < 11; i++) rules.step(run, idle, .1);
     assert.equal(beacon.lit, true);
     const options = [...run.expedition.relicChoices];
     assert.equal(options.length, 3);

@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { postcardFilename, shareOrDownloadPostcard } from '../src/postcard.ts';
+import { postcardFilename, postcardStamp, postcardConditions, shareOrDownloadPostcard } from '../src/postcard.ts';
+
+test('postcard stamp preserves the measured grade and unlocks challenge frames only for a win', () => {
+  assert.equal(postcardStamp({ won: true }), null, 'legacy postcards have no invented rating');
+  const stamp = postcardStamp({ won: true, grade: 'S', ratingScore: 91, challengeLevel: 2 });
+  assert.equal(stamp?.grade, 'S'); assert.equal(stamp?.score, 91); assert.equal(stamp?.frameLevel, 2);
+  assert.equal(stamp?.frameName, '月银誓纹');
+  const loss = postcardStamp({ won: false, grade: 'S', ratingScore: 100, challengeLevel: 4 });
+  assert.equal(loss?.grade, 'B'); assert.equal(loss?.score, 69); assert.equal(loss?.frameLevel, 0);
+  assert.equal(postcardStamp({ won: true, grade: 'A', ratingScore: NaN })?.grade, 'C');
+});
+
+test('postcard comparison conditions keep workshop levels truthful and reject arbitrary injected labels', () => {
+  assert.equal(postcardConditions({ workshop: '2-1-5' }), '工坊 2/1/5 · 普通夜行 · 无誓约');
+  assert.equal(postcardConditions({ workshop: '0-0-0', challengeNames: ['九十秒邮限', '双倍邮袋', '精英长夜', '沉重脚步'] }, '极夜誓纹'),
+    '工坊 0/0/0 · 誓约4 / 九十秒邮限 · 双倍邮袋 · 精英长夜 · 沉重脚步 · 极夜誓纹');
+  for (const workshop of [undefined, '9-0-0', '1-2', '0-0-0<script>', '\n工坊满级', '']) {
+    assert.equal(postcardConditions({ workshop }), '工坊未记录 · 普通夜行 · 无誓约');
+  }
+  assert.equal(postcardConditions({ challengeNames: ['九十\n秒邮限', '', '\u0000双倍邮袋'] }), '工坊未记录 · 誓约2 / 九十 秒邮限 · 双倍邮袋');
+});
 
 async function browser(task: (state: { clicks: number; removed: number; urls: string[]; revoked: string[]; timers: { callback: () => void; delay: number }[]; anchors: { href: string; download: string }[] }) => Promise<void>, navigatorValue: object) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');

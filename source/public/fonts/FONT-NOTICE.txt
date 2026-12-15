@@ -11,22 +11,23 @@ https://github.com/google/fonts/blob/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.
 Official license:
 https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt
 
-Modifications for Starfall Courier on 2026-12-14:
+Modifications for Starfall Courier on 2026-12-15:
 - Subset to the application's existing Chinese, Latin and punctuation characters.
 - Instantiate the weight axis at 400, retaining the source's glyph hinting.
 - Keep horizontal layout features; remove unused vertical typography variants.
 - Rename the modified font to Starfall Serif SC and encode it as WOFF2.
 
-Coverage: 723 Chinese characters; 856 Unicode mappings; 880 glyphs.
-File: starfall-serif-sc-e211b17484.woff2
-Size: 143236 bytes
-SHA-256: e211b17484cf8b4fe6538da75bf8da12366aa5682782c832a16cd9f333ede323
+Coverage: 770 Chinese characters; 903 Unicode mappings; 927 glyphs.
+File: starfall-serif-sc-c36a0ae95a.woff2
+Size: 151980 bytes
+SHA-256: c36a0ae95aa19cf26f1698cabec6615effdd6051af05bf39cc92a505070f15dc
 Upstream TTF SHA-256:
 050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9
 
 The font is served locally and works from the application's offline cache.
 No Google Fonts or other external font requests are made by the application.
 
-Version 0.7 refresh: added observed first-night reflection, recipient replies,
-local balance statistics and accessibility vocabulary. Coverage was checked
-against all current index.html and src/**/*.ts / src/**/*.css files.
+Version 0.8 refresh: added measured night ratings, personal revisit hooks,
+postmaster dialogue, cosmetic oath titles and frames, challenge rules and
+risk choices. Coverage was checked against every current index.html and
+src/**/*.ts / src/**/*.css file. No online font or new dependency is used.

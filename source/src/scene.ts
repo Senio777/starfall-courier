@@ -385,7 +385,10 @@ export class MeadowScene extends Phaser.Scene {
       }
       if (!s.lit) {
         this.dynamic.lineStyle(2, ready ? COLORS.gold : 0x79967d, ready ? .6 : .23).strokeEllipse(s.x, s.y + 12, 130, 75);
-        if (s.progress > 0) this.dynamic.lineStyle(5, COLORS.gold).beginPath().arc(s.x, s.y - 55, 35, -Math.PI / 2, -Math.PI / 2 + s.progress / .65 * Math.PI * 2).strokePath();
+        if (s.progress > 0) {
+          const channel = state.beacons.filter(beacon => beacon.lit).length === 2 ? 1.05 : .65;
+          this.dynamic.lineStyle(5, COLORS.gold).beginPath().arc(s.x, s.y - 55, 35, -Math.PI / 2, -Math.PI / 2 + Phaser.Math.Clamp(s.progress / channel, 0, 1) * Math.PI * 2).strokePath();
+        }
       }
     });
     const orbitColor = frost ? 0xb6e7ee : solar ? COLORS.ember : COLORS.gold;

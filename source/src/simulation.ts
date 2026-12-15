@@ -1,8 +1,9 @@
 import { createExpedition, LANTERNS, ROUTES, RELICS, AWAKENINGS, type Expedition, type LanternId, type RouteId, type RelicId, type AwakeningId } from './expedition.ts';
 import { createAdventure, FOCUSES, BOONS, focusSkillIds, siteChoiceIds, type Adventure, type FocusId, type BoonId } from './adventure.ts';
+import { normalizeChallengeIds, validateChallengeIds, runDuration, type ChallengeId } from './challenges.ts';
 export const WORLD = { width: 1200, height: 1400, gate: { x: 600, y: 720 }, duration: 180 };
 export type Input = { x: number; y: number; dash: boolean };
-export type Enemy = { id: number; x: number; y: number; hp: number; maxHp: number; speed: number; radius: number; kind: 'moth' | 'beetle' | 'wisp' | 'spitter' | 'boss'; hit: number; attack: number; orbitHit: number; elite?: boolean };
+export type Enemy = { id: number; x: number; y: number; hp: number; maxHp: number; speed: number; radius: number; kind: 'moth' | 'beetle' | 'wisp' | 'spitter' | 'boss'; hit: number; attack: number; orbitHit: number; elite?: boolean; challengeElite?: boolean };
 export type Shot = { id: number; x: number; y: number; vx: number; vy: number; life: number; damage: number; hostile: boolean; radius: number; pierce: number; hitIds: number[]; targetId?: number; source?: Enemy['kind'] };
 export type Pickup = { id: number; x: number; y: number; value: number; xp: number };
 export type UpgradeRarityId = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
@@ -65,7 +66,7 @@ export function buyProgressionUpgrade(profile: Progression, id: ProgressionId) {
   return true;
 }
 export function calculateRunReward(state: Run) {
-  const reward = 2 + Math.floor(state.kills / 10) + state.beacons.filter(beacon => beacon.lit).length * 2 + (state.bossDefeated ? 4 : 0) + (state.status === 'won' ? 3 : 0) + state.expedition.eliteKills;
+  const reward = 2 + Math.floor(state.kills / 10) + state.beacons.filter(beacon => beacon.lit).length * 2 + (state.bossDefeated ? 4 : 0) + (state.status === 'won' ? 3 : 0) + state.expedition.eliteKills - (state.challengeEliteKills ?? 0);
   return state.expedition.route === 'eclipse' ? Math.ceil(reward * 1.35) : reward;
 }
 export function settleRun(state: Run, profile: Progression) {
@@ -113,12 +114,16 @@ export type Run = {
   lessons?: Lessons;
   firstNight?: FirstNight;
   deliveryReplies?: (DeliveryVariant | null)[];
+  challenges?: ChallengeId[];
+  workshop?: string;
+  riskWave?: number;
+  challengeEliteKills?: number;
 };
-export function cargoRequired(state: Pick<Run, 'beacons'> & Partial<Pick<Run, 'expedition'>>) {
+export function cargoRequired(state: Pick<Run, 'beacons'> & Partial<Pick<Run, 'expedition' | 'challenges'>>) {
   const lit = Math.min(2, state.beacons.filter(beacon => beacon.lit).length);
-  return (state.expedition?.route === 'eclipse' ? [28, 48, 68] : [20, 36, 52])[lit];
+  return (state.expedition?.route === 'eclipse' ? [28, 48, 68] : [20, 36, 52])[lit] * (state.challenges?.includes('freight') ? 2 : 1);
 }
-export function createRun(seed = Date.now() >>> 0, profile: Progression = createProgression(), options: { lantern?: LanternId; route?: RouteId; focus?: FocusId; runId?: string; tutorial?: boolean; firstJourney?: boolean } = {}): Run {
+export function createRun(seed = Date.now() >>> 0, profile: Progression = createProgression(), options: { lantern?: LanternId; route?: RouteId; focus?: FocusId; runId?: string; tutorial?: boolean; firstJourney?: boolean; challenges?: ChallengeId[] } = {}): Run {
   const lamp = profile.upgrades.lamp;
   const courier = profile.upgrades.courier;
   const firefly = profile.upgrades.firefly;
@@ -128,12 +133,14 @@ export function createRun(seed = Date.now() >>> 0, profile: Progression = create
     cargo: 0, delivered: 0, kills: 0, xp: 0, level: 1, nextXp: 6, nextSpawn: 1.1, nextId: 1,
     beacons: [{ x: 295, y: 365, name: '晚风灯塔', lit: false, progress: 0 }, { x: 946, y: 556, name: '月湾灯塔', lit: false, progress: 0 }, { x: 535, y: 1150, name: '萤草灯塔', lit: false, progress: 0 }],
     enemies: [], shots: [], pickups: [], events: [], choices: [], choiceRarities: {}, upgrades: {}, bossSpawned: false, bossDefeated: false,
-    combo: 0, comboTimer: 0, comboBest: 0, rewardClaimed: false, expedition: createExpedition(options), adventure: createAdventure(seed, options), deliveryReplies: [null, null, null]
+    combo: 0, comboTimer: 0, comboBest: 0, rewardClaimed: false, expedition: createExpedition(options), adventure: createAdventure(seed, options), deliveryReplies: [null, null, null],
+    challenges: normalizeChallengeIds(options.challenges), workshop: `${lamp}-${courier}-${firefly}`
   };
   if (state.expedition.lantern === 'storm') { state.player.chain = 1; state.upgrades.chain = 1; state.player.damage *= .85; }
   if (state.expedition.lantern === 'guardian') { state.player.aegis = 1; state.upgrades.aegis = 1; state.player.hp++; state.player.maxHp++; state.player.fireRate *= 1.1; }
   if (options.tutorial) state.lessons = { gift: false, attack: false, delivery: false, threat: false };
   if (options.firstJourney) state.firstNight = { bossWarningAt: null, dodges: 0, lastDamage: null };
+  if (state.challenges!.includes('dash')) state.player.dashMax *= 2;
   return state;
 }
 export function deliveryReplyVariant(state: Pick<Run, 'player' | 'cargo' | 'combo'>, required: number): DeliveryVariant {
@@ -169,7 +176,7 @@ export function firstNightReflection(state: Run): string | null {
   const first = state.firstNight;
   if (!first || state.status !== 'lost') return null;
   const learned = first.dodges > 0 ? '第一次夜行，你学会了用闪避穿过危险。' : state.lessons?.attack ? '第一次夜行，你学会了让灯火自动迎击夜兽。' : state.lessons?.gift ? '第一次夜行，你学会了靠近星光就能收下它。' : '第一次夜行，你迈出了送信的第一步。';
-  if (state.elapsed >= WORLD.duration && state.player.hp > 0) return `${learned}刚才是天亮了；星光够一座灯塔时就先送达，别等攒满三座。`;
+  if (state.elapsed >= runDuration(state) && state.player.hp > 0) return `${learned}刚才是天亮了；星光够一座灯塔时就先送达，别等攒满三座。`;
   const damage = first.lastDamage;
   if (state.player.hp <= 0 && damage && state.elapsed - damage.at <= .11) {
     if (damage.source === 'boss' && damage.projectile) return `${learned}刚才碰到了夜巡者的环形光弹；听到预警后先横向走，光弹收近时再闪避。`;
@@ -204,17 +211,17 @@ function random(state: Run) {
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 function event(state: Run, kind: Event['kind'], at: { x: number; y: number } = state.player, target?: { x: number; y: number }, gains?: Pick<Event, 'cargo' | 'xp' | 'id'>) { state.events.push({ kind, x: at.x, y: at.y, ...(target ? { target: { x: target.x, y: target.y } } : {}), ...(gains ?? {}) }); }
-function spawn(state: Run, boss = false, elite = false) {
+function spawn(state: Run, boss = false, elite = false, challengeElite = false, parcelPressure = false) {
   const angle = random(state) * Math.PI * 2;
   const p = state.player;
   const roll = random(state);
   const kind: Enemy['kind'] = boss ? 'boss' : state.elapsed > 22 && roll > .84 ? 'spitter' : roll > .67 ? 'beetle' : roll > .48 ? 'wisp' : 'moth';
   const eclipse = state.expedition.route === 'eclipse';
-  const hp = (boss ? eclipse ? 2600 : 1800 : (kind === 'beetle' ? 38 : kind === 'spitter' ? 28 : kind === 'wisp' ? 13 : 20) * (eclipse ? 1.25 : 1)) * (elite ? 2.7 : 1);
+  const hp = (boss ? eclipse ? 2600 : 1800 : (kind === 'beetle' ? 38 : kind === 'spitter' ? 28 : kind === 'wisp' ? 13 : 20) * (eclipse ? 1.25 : 1)) * (elite ? 2.7 : 1) * (challengeElite && parcelPressure ? 1.5 : 1);
   const speed = (boss ? 52 : kind === 'beetle' ? 46 : kind === 'spitter' ? 47 : kind === 'wisp' ? 108 : 66 + state.elapsed * .13) * (eclipse ? 1.08 : 1) * (elite ? 1.1 : 1);
   const firstBoss = boss && state.firstNight?.bossWarningAt === null;
   if (firstBoss) { state.firstNight!.bossWarningAt = state.elapsed; event(state, 'lesson', p, undefined, { id: 'boss-warning' }); }
-  state.enemies.push({ id: state.nextId++, x: clamp(p.x + Math.cos(angle) * (boss ? 380 : 410), 30, WORLD.width - 30), y: clamp(p.y + Math.sin(angle) * (boss ? 380 : 410), 30, WORLD.height - 30), hp, maxHp: hp, speed, radius: (boss ? 36 : kind === 'beetle' ? 21 : 14) * (elite ? 1.3 : 1), kind, hit: 0, attack: firstBoss ? 3 : 1.8, orbitHit: 0, ...(elite ? { elite: true } : {}) });
+  state.enemies.push({ id: state.nextId++, x: clamp(p.x + Math.cos(angle) * (boss ? 380 : 410), 30, WORLD.width - 30), y: clamp(p.y + Math.sin(angle) * (boss ? 380 : 410), 30, WORLD.height - 30), hp, maxHp: hp, speed, radius: (boss ? 36 : kind === 'beetle' ? 21 : 14) * (elite ? 1.3 : 1), kind, hit: 0, attack: firstBoss ? 3 : 1.8, orbitHit: 0, ...(elite ? { elite: true } : {}), ...(challengeElite ? { challengeElite: true } : {}) });
 }
 function chooseOptions(state: Run, avoid: UpgradeId[] = []) {
   const keys = (Object.keys(UPGRADES) as UpgradeId[]).filter(key => (state.upgrades[key] ?? 0) < UPGRADE_MAX_RANKS[key]);
@@ -315,7 +322,7 @@ export function chooseRelic(state: Run, id: RelicId) {
   event(state, 'relic', p, undefined, { id });
   return true;
 }
-function courierAlive(state: Run) { return state.status === 'playing' && state.player.hp > 0 && state.elapsed < WORLD.duration; }
+function courierAlive(state: Run) { return state.status === 'playing' && state.player.hp > 0 && state.elapsed < runDuration(state); }
 function encounterSite(state: Run) { return state.adventure.sites.find(site => site.id === state.adventure.pendingSite && !site.claimed); }
 export function boonPreview(state: Run, id: BoonId) {
   if (!state.adventure.boonChoices.includes(id)) return '';
@@ -323,6 +330,7 @@ export function boonPreview(state: Run, id: BoonId) {
   if (id === 'tea') return `生命 ${p.hp} → ${Math.min(p.maxHp + 1, p.hp + 3)} · 上限 ${p.maxHp} → ${p.maxHp + 1}`;
   if (id === 'lesson') return `经验 ${state.xp} → ${state.xp + Math.ceil(state.nextXp * .65)} · 所需 ${state.nextXp}`;
   if (id === 'supply') return `灯塔货物 ${state.cargo} → ${state.cargo + 12}`;
+  if (id === 'parcel') return `货物 +20 · 接下来3只普通刷新夜兽精英化${state.challenges?.includes('elites') ? '，已是精英则生命再加50%' : ''}`;
   return `强化重抽 ${state.expedition.rerolls} → ${Math.min(4, state.expedition.rerolls + 1)} 次`;
 }
 export function chooseBoon(state: Run, id: BoonId) {
@@ -333,6 +341,7 @@ export function chooseBoon(state: Run, id: BoonId) {
   if (id === 'lesson') state.xp += Math.ceil(state.nextXp * .65);
   if (id === 'supply') state.cargo += 12;
   if (id === 'reroll') state.expedition.rerolls = Math.min(4, state.expedition.rerolls + 1);
+  if (id === 'parcel') { state.cargo += 20; state.riskWave = 3; }
   state.adventure.boons.push(id); site.claimed = true;
   state.adventure.pendingSite = null; state.adventure.boonChoices = [];
   event(state, 'boon', site, undefined, { id });
@@ -381,12 +390,13 @@ function chainLightning(state: Run, shot: Shot, first: Enemy) {
 export function step(state: Run, input: Input, dt: number, rules: SimulationRules = {}) {
   state.events = [];
   if (state.status !== 'playing') return;
-  if (state.player.hp <= 0 || state.elapsed >= WORLD.duration) { state.status = 'lost'; return; }
+  const duration = runDuration(state);
+  if (state.player.hp <= 0 || state.elapsed >= duration) { state.status = 'lost'; return; }
   if (state.choices.length || state.expedition.relicChoices.length || state.adventure.pendingSite !== null) return;
   if (rules.combo === false) { state.combo = 0; state.comboTimer = 0; }
   dt = clamp(dt, 0, .1);
-  state.elapsed = Math.min(WORLD.duration, state.elapsed + dt);
-  if (state.elapsed >= WORLD.duration) { state.status = 'lost'; return; }
+  state.elapsed = Math.min(duration, state.elapsed + dt);
+  if (state.elapsed >= duration) { state.status = 'lost'; return; }
   const p = state.player;
   teachThroughEvents(state);
   checkAwakenings(state);
@@ -412,8 +422,13 @@ export function step(state: Run, input: Input, dt: number, rules: SimulationRule
   p.y = clamp(p.y + my * p.speed * (p.dashTime > 0 ? 3.8 : 1) * dt, 20, WORLD.height - 20);
   state.nextSpawn -= dt;
   if (state.nextSpawn <= 0 && state.enemies.length < 80) {
-    spawn(state);
-    if (state.elapsed > 45) spawn(state);
+    const count = Math.min(state.elapsed > 45 ? 2 : 1, 80 - state.enemies.length);
+    for (let index = 0; index < count; index++) {
+      const challengeElite = state.challenges?.includes('elites') ?? false;
+      const parcelPressure = (state.riskWave ?? 0) > 0;
+      spawn(state, false, challengeElite || parcelPressure, challengeElite, parcelPressure);
+      if (parcelPressure) state.riskWave!--;
+    }
     state.nextSpawn = Math.max(.48, 1.15 - state.elapsed / 240) * (state.expedition.route === 'eclipse' ? .8 : 1);
   }
   if (state.elapsed >= state.expedition.nextElite && state.enemies.length < 80) {
@@ -529,8 +544,13 @@ export function step(state: Run, input: Input, dt: number, rules: SimulationRule
       } else { state.combo = 0; state.comboTimer = 0; }
       const streakBonus = rules.combo !== false && state.combo % 5 === 0 ? 2 : 0;
       if (streakBonus) event(state, 'combo', enemy);
-      if (enemy.elite) { state.expedition.eliteKills++; event(state, 'elite', enemy); }
-      state.pickups.push({ id: state.nextId++, x: enemy.x, y: enemy.y, value: (enemy.elite ? 4 : enemy.kind === 'beetle' || enemy.kind === 'spitter' ? 2 : 1) + p.pickupBonus + streakBonus, xp: calculateExperienceDrop(enemy.kind, state.elapsed, state.level) * (enemy.elite ? 6 : 1) });
+      if (enemy.elite) {
+        state.expedition.eliteKills++;
+        if (enemy.challengeElite) state.challengeEliteKills = (state.challengeEliteKills ?? 0) + 1;
+        event(state, 'elite', enemy);
+      }
+      const bonusEliteReward = enemy.elite && !enemy.challengeElite;
+      state.pickups.push({ id: state.nextId++, x: enemy.x, y: enemy.y, value: (bonusEliteReward ? 4 : enemy.kind === 'beetle' || enemy.kind === 'spitter' ? 2 : 1) + p.pickupBonus + streakBonus, xp: calculateExperienceDrop(enemy.kind, state.elapsed, state.level) * (bonusEliteReward ? 6 : 1) });
     }
   }
   state.enemies = state.enemies.filter(enemy => enemy.hp > 0);
@@ -552,11 +572,11 @@ export function step(state: Run, input: Input, dt: number, rules: SimulationRule
     const requiredCargo = cargoRequired(state);
     if (!beacon.lit && state.cargo >= requiredCargo && distance(beacon, p) < 75) {
       beacon.progress += dt;
-      if (beacon.progress >= .65) {
+      if (beacon.progress >= (state.beacons.filter(item => item.lit).length === 2 ? 1.05 : .65)) {
         state.deliveryReplies ??= [null, null, null];
         state.deliveryReplies[state.beacons.indexOf(beacon)] = deliveryReplyVariant(state, requiredCargo);
         beacon.lit = true; state.cargo -= requiredCargo; state.delivered += requiredCargo; p.hp = Math.min(p.maxHp, p.hp + 1); event(state, 'deliver', beacon);
-        if (p.hp <= 0 || state.elapsed >= WORLD.duration) { state.status = 'lost'; return; }
+        if (p.hp <= 0 || state.elapsed >= duration) { state.status = 'lost'; return; }
         offerRelics(state);
         return;
       }
@@ -564,7 +584,7 @@ export function step(state: Run, input: Input, dt: number, rules: SimulationRule
   }
   if (state.beacons.every(beacon => beacon.lit) && !state.bossSpawned) { state.bossSpawned = true; spawn(state, true); event(state, 'boss'); }
   if (state.bossDefeated && distance(p, WORLD.gate) < 75) { state.status = 'won'; event(state, 'win'); }
-  if (p.hp <= 0 || state.elapsed >= WORLD.duration) state.status = 'lost';
+  if (p.hp <= 0 || state.elapsed >= duration) state.status = 'lost';
   if (state.status !== 'playing') return;
   for (const site of state.adventure.sites) {
     if (site.claimed) continue;
@@ -581,11 +601,21 @@ export function step(state: Run, input: Input, dt: number, rules: SimulationRule
   if (state.status === 'playing' && state.xp >= state.nextXp) { state.xp -= state.nextXp; state.level++; state.nextXp = Math.round(state.nextXp * 1.3 + 2); chooseOptions(state); }
 }
 export function serializeRun(state: Run) { return JSON.stringify({ version: 1, state: { ...state, events: [] } }); }
+/** The application also gates this by its active play mode, so menus stay silent. */
+export function finalTowerApproach(state: Run): boolean {
+  return courierAlive(state) && !state.choices.length && !state.expedition.relicChoices.length && state.adventure.pendingSite === null
+    && state.beacons.filter(beacon => beacon.lit).length === 2 && state.cargo >= cargoRequired(state)
+    && state.beacons.some(beacon => !beacon.lit && distance(beacon, state.player) < 75);
+}
 export function resumeRun(raw: string | null): Run | null {
   try {
     const envelope = JSON.parse(raw || 'null');
     const s = envelope?.state as Run;
     if (envelope?.version !== 1 || s?.version !== 1 || s.status !== 'playing' || !Number.isSafeInteger(s.seed) || !Number.isSafeInteger(s.random) || !Number.isFinite(s.elapsed) || s.elapsed < 0 || s.elapsed >= 180) return null;
+    if (s.challenges !== undefined && !validateChallengeIds(s.challenges)) return null;
+    if (s.elapsed >= runDuration(s)) return null;
+    if (s.workshop !== undefined && (typeof s.workshop !== 'string' || !/^[0-5]-[0-5]-[0-5]$/.test(s.workshop))) return null;
+    if (s.riskWave !== undefined && (!Number.isSafeInteger(s.riskWave) || s.riskWave < 0 || s.riskWave > 3)) return null;
     const base = createRun(s.seed);
     if (s.lessons !== undefined && (!s.lessons || typeof s.lessons !== 'object' || Object.keys(s.lessons).length !== 4 || ['gift', 'attack', 'delivery', 'threat'].some(key => typeof s.lessons![key as keyof Lessons] !== 'boolean'))) return null;
     if (s.firstNight !== undefined) {
@@ -617,6 +647,7 @@ export function resumeRun(raw: string | null): Run | null {
     for (const enemy of s.enemies) {
       if (!['moth', 'beetle', 'wisp', 'spitter', 'boss'].includes(enemy.kind) || ['id', 'hp', 'maxHp', 'speed', 'radius', 'hit', 'attack', 'orbitHit'].some(key => !Number.isFinite(enemy[key as keyof Enemy]))) return null;
       if (!Number.isSafeInteger(enemy.id) || enemy.id < 1 || enemy.hp <= 0 || enemy.hp > enemy.maxHp || enemy.speed < 0 || enemy.radius <= 0 || (enemy.elite !== undefined && typeof enemy.elite !== 'boolean')) return null;
+      if (enemy.challengeElite !== undefined && (enemy.challengeElite !== true || !enemy.elite || enemy.kind === 'boss' || !s.challenges?.includes('elites'))) return null;
     }
     for (const shot of s.shots) {
       shot.pierce ??= 0; shot.hitIds ??= [];
@@ -639,6 +670,7 @@ export function resumeRun(raw: string | null): Run | null {
     const validIds = (ids: unknown, source: object, max: number) => Array.isArray(ids) && ids.length <= max && new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && Object.hasOwn(source, id));
     if (!validIds(expedition.relics, RELICS, 3) || !validIds(expedition.relicChoices, RELICS, 3) || !validIds(expedition.awakenings, AWAKENINGS, 3) || expedition.relicChoices.some(id => expedition.relics.includes(id))) return null;
     if (!Number.isSafeInteger(expedition.rerolls) || expedition.rerolls < 0 || expedition.rerolls > 4 || !Number.isSafeInteger(expedition.eliteKills) || expedition.eliteKills < 0 || expedition.eliteKills > s.kills || !Number.isFinite(expedition.nextElite) || expedition.nextElite < 0 || !Number.isFinite(expedition.novaCooldown) || expedition.novaCooldown < 0 || expedition.novaCooldown > 4) return null;
+    if (s.challengeEliteKills !== undefined && (!Number.isSafeInteger(s.challengeEliteKills) || s.challengeEliteKills < 0 || s.challengeEliteKills > expedition.eliteKills || !s.challenges?.includes('elites'))) return null;
     const awakeningPairs: Record<AwakeningId, [UpgradeId, UpgradeId]> = { storm: ['chain', 'pierce'], frost: ['orbit', 'frost'], solar: ['comet', 'aegis'] };
     if (expedition.awakenings.some(id => awakeningPairs[id].some(skill => (s.upgrades[skill] ?? 0) < 2))) return null;
     if (s.adventure === undefined) s.adventure = createAdventure(s.seed, { runId: `legacy-${s.seed}-${s.random}-${Math.round(s.elapsed * 1000)}-${s.nextId}` });
@@ -651,11 +683,14 @@ export function resumeRun(raw: string | null): Run | null {
     }
     if (!Number.isInteger(adventure.damageTaken) || adventure.damageTaken < 0 || adventure.damageTaken > 10000) return null;
     if (!Array.isArray(adventure.boons) || adventure.boons.length > 2 || adventure.boons.some(id => !Object.hasOwn(BOONS, id)) || adventure.boons.length > adventure.sites.filter(site => site.claimed).length) return null;
-    if (!Array.isArray(adventure.boonChoices) || adventure.boonChoices.length > 3 || new Set(adventure.boonChoices).size !== adventure.boonChoices.length || adventure.boonChoices.some(id => !Object.hasOwn(BOONS, id))) return null;
+    if ((s.riskWave ?? 0) > 0 && !adventure.boons.includes('parcel')) return null;
+    if (adventure.boons.filter(id => id === 'parcel').length > 1 || adventure.boons.includes('parcel') && !adventure.sites[1].claimed) return null;
+    if (!Array.isArray(adventure.boonChoices) || adventure.boonChoices.length > 4 || new Set(adventure.boonChoices).size !== adventure.boonChoices.length || adventure.boonChoices.some(id => !Object.hasOwn(BOONS, id))) return null;
     if (adventure.pendingSite === null) { if (adventure.boonChoices.length) return null; }
     else {
       const site = adventure.sites.find(site => site.id === adventure.pendingSite);
-      if (!site || site.claimed || site.progress < .65 || adventure.boonChoices.join(',') !== siteChoiceIds(site.kind).join(',')) return null;
+      const oldObservatory = site?.kind === 'observatory' && adventure.boonChoices.join(',') === 'reroll,lesson,supply';
+      if (!site || site.claimed || site.progress < .65 || adventure.boonChoices.join(',') !== siteChoiceIds(site.kind).join(',') && !oldObservatory) return null;
     }
     s.events = []; return s;
   } catch { return null; }

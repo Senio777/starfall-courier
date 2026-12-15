@@ -46,7 +46,7 @@ async (page) => {
     });
     await open();
     check((await metrics()).sessions === 0, 'old workshop runs are not invented as measured outcomes');
-    await app.locator('#settings-open').tap(); await app.locator('#metrics-open').tap();
+    if (!await app.locator('#settings-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#settings-open').tap(); await app.locator('#metrics-open').tap();
     check(await app.locator('.local-metrics').isVisible() && (await app.locator('.local-metrics').innerText()).includes('没有上传'), 'local statistics have an explicit settings entry and local-only explanation');
     await app.locator('#dialog-close').tap(); await app.locator('#start-button').tap();
     const firstOffer = await visit(0), pending = await metrics();
@@ -85,7 +85,7 @@ async (page) => {
     check(both.sessions === 2 && both.losses === 2 && both.totalBeacons === 2 && both.deaths.from30to60 === 1 && both.deaths.from90 === 1, 'second failure occupies the 90-plus bucket and the mean tower count is exactly one');
     checks.push('mutating sixth-key rollback, blocked exits, once-only retry, 30/90-second boundaries and exact mean delivered towers');
 
-    await app.locator('#result-menu').tap(); await app.locator('#settings-open').tap(); await app.locator('#metrics-open').tap();
+    await app.locator('#result-menu').tap(); if (!await app.locator('#settings-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#settings-open').tap(); await app.locator('#metrics-open').tap();
     check((await app.locator('.metrics-totals').innerText()).includes('1.00'), 'the real statistics UI displays the measured average');
     check(await app.locator('.metrics-relics tbody tr').count() === 6 && await app.locator('.metrics-buckets>div').count() === 5, 'statistics include all six relics, four death buckets and wins');
     await app.screenshot({ path: './docs/metrics-v07-local.png', scale: 'css' });
@@ -93,7 +93,7 @@ async (page) => {
     check(await app.locator('#info-dialog').evaluate(element => element.scrollWidth <= element.clientWidth), 'statistics remain readable without horizontal scrolling at 320px');
     check(await app.locator('.metrics-buckets').evaluate(element => getComputedStyle(element).display === 'grid'), 'death buckets use the actual measured-card layout');
     await app.screenshot({ path: './docs/metrics-v07-320.png', scale: 'css' });
-    await app.locator('#dialog-close').tap(); await app.locator('#settings-open').tap();
+    await app.locator('#dialog-close').tap(); if (!await app.locator('#settings-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#settings-open').tap();
     const downloading = app.waitForEvent('download'); await app.locator('#backup-export').tap(); await downloading;
     const exported = JSON.parse(await app.locator('#backup-text').inputValue());
     check(exported.version === 4 && Object.keys(exported.values).length === 6 && JSON.stringify(JSON.parse(exported.values[METRICS])) === JSON.stringify(both), 'real v4 export contains exact current local statistics among all six keys');

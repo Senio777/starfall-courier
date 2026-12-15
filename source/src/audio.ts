@@ -1,6 +1,7 @@
 type Voice = { sources: AudioScheduledSourceNode[]; gain: GainNode; priority: number; kind: string };
 type Ambient = { sources: AudioScheduledSourceNode[] };
 type Pulse = { sources: AudioScheduledSourceNode[]; nodes: AudioNode[]; level: GainNode; rate: OscillatorNode };
+type Heartbeat = { source: AudioBufferSourceNode; level: GainNode };
 type Sound = {
   notes: number[]; interval: number; volume: number; length?: number; gap?: number;
   waveform?: OscillatorType; cutoff?: number; harmonic?: number; sweep?: number; noise?: number;
@@ -50,6 +51,9 @@ let ambienceStop: ReturnType<typeof setTimeout> | undefined;
 let pulse: Pulse | null = null;
 let pulseStop: ReturnType<typeof setTimeout> | undefined;
 let noiseBuffer: AudioBuffer | null = null;
+let heartbeatBuffer: AudioBuffer | null = null, heartbeat: Heartbeat | null = null;
+let finaleApproach = false;
+let finaleBloomUntil = 0;
 
 function audioConstructor() {
   const extended = globalThis as typeof globalThis & { webkitAudioContext?: typeof AudioContext };
@@ -92,7 +96,7 @@ function ensureNoiseBuffer(ctx: AudioContext) {
 
 function startAmbience() {
   const ctx = ensureGraph();
-  if (!ctx || !ambienceBus || !sceneActive || !enabled || !ambienceEnabled || backgrounded) return;
+  if (!ctx || !ambienceBus || !sceneActive || !enabled || !ambienceEnabled || backgrounded || finaleApproach) return;
   if (ambienceStop !== undefined) { clearTimeout(ambienceStop); ambienceStop = undefined; }
   if (ambient) { ramp(ambienceBus.gain, .82, ctx.currentTime, .18); return; }
   const sources: AudioScheduledSourceNode[] = [];
@@ -135,7 +139,7 @@ function stopAmbience() {
 
 function updatePulse() {
   const ctx = context;
-  const wanted = !!ctx && ctx.state === 'running' && !!ambienceBus && sceneActive && enabled && ambienceEnabled && !backgrounded && battleIntensity > .02;
+  const wanted = !!ctx && ctx.state === 'running' && !!ambienceBus && sceneActive && enabled && ambienceEnabled && !backgrounded && !finaleApproach && battleIntensity > .02;
   if (!wanted) {
     if (!pulse || pulseStop !== undefined) return;
     if (ctx) ramp(pulse.level.gain, 0, ctx.currentTime, .12);
@@ -175,11 +179,21 @@ function updatePulse() {
 
 function updateMaster() {
   if (!context || !master) return;
+  const now = context.currentTime;
   if (!enabled || backgrounded) {
+    finaleBloomUntil = 0;
     master.gain.value = 0;
-    master.gain.cancelScheduledValues(context.currentTime);
-    master.gain.setValueAtTime(0, context.currentTime);
-  } else ramp(master.gain, volume * (ducked ? .4 : 1), context.currentTime, .045);
+    master.gain.cancelScheduledValues(0);
+    master.gain.setValueAtTime(0, now);
+  } else if (finaleBloomUntil > now) {
+    // The final theme is the reveal itself. A relic choice opens in this same
+    // frame, but its ordinary duck waits until this short phrase has unfolded.
+    ramp(master.gain, volume, now, .012);
+    master.gain.setTargetAtTime(volume * (ducked ? .4 : 1), finaleBloomUntil, .045);
+  } else {
+    finaleBloomUntil = 0;
+    ramp(master.gain, volume * (ducked ? .4 : 1), now, .045);
+  }
 }
 
 function stopVoice(voice: Voice, ctx: AudioContext) {
@@ -252,9 +266,9 @@ function playNote(kind: string, spec: Sound, frequency: number, index: number, p
 }
 
 function play(kind: string, pan: number, stage = deliveryStage) {
-  if (!enabled || !context || context.state !== 'running') return;
+  if (!enabled || !context || context.state !== 'running' || finaleApproach) return;
   const base = SOUNDS[kind]; if (!base) return;
-  const spec = kind === 'deliver' ? { ...base, notes: DELIVERY_MOTIFS[stage] } : base;
+  const spec = kind === 'deliver' ? { ...base, notes: DELIVERY_MOTIFS[stage], ...(stage === 2 ? { length: .55, gap: .12, harmonic: .22, cutoff: 2600 } : {}) } : base;
   const now = context.currentTime;
   if (now - (lastPlayed.get(kind) ?? -Infinity) < spec.interval) return;
   lastPlayed.set(kind, now);
@@ -263,6 +277,7 @@ function play(kind: string, pan: number, stage = deliveryStage) {
 
 export function setAudio(value: boolean) {
   enabled = value; updateMaster();
+  if (!value) setFinaleApproach(false);
   if (!value) pending.clear();
   if (value && sceneActive && ambienceEnabled) startAmbience(); else stopAmbience();
   updatePulse();
@@ -281,6 +296,7 @@ export function setAmbienceEnabled(value: boolean) {
 
 export function setSceneActive(value: boolean) {
   sceneActive = value;
+  if (!value) setFinaleApproach(false);
   if (value && enabled && ambienceEnabled) startAmbience(); else stopAmbience();
   updatePulse();
 }
@@ -298,10 +314,80 @@ export function setAudioDucked(value: boolean) {
 
 export function setDeliveryStage(value: number) {
   deliveryStage = Number.isFinite(value) ? Math.max(0, Math.min(2, Math.floor(value))) : 0;
+  if (deliveryStage === 0 && finaleBloomUntil) { finaleBloomUntil = 0; updateMaster(); }
 }
+/** The simulation owns this quiet window, so pause never runs down a wall timer. */
+export function setFinaleApproach(value: boolean) {
+  const ctx = context;
+  const wanted = value && !!ctx && ctx.state === 'running' && enabled && sceneActive && !backgrounded;
+  if (wanted === finaleApproach) return;
+  finaleApproach = wanted;
+  if (!ctx || !effects || !ambienceBus || !master) return;
+  if (!wanted) {
+    if (heartbeat) {
+      try { heartbeat.source.stop(); heartbeat.source.disconnect(); heartbeat.level.disconnect(); } catch { /* Already disposed. */ }
+      heartbeat = null;
+    }
+    ramp(effects.gain, .88, ctx.currentTime, .018);
+    if (enabled && sceneActive && ambienceEnabled && !backgrounded) startAmbience();
+    else ramp(ambienceBus.gain, 0, ctx.currentTime, .018);
+    updatePulse();
+    return;
+  }
+  // Remove already scheduled combat tails as well as incoming effects. Nothing
+  // collected or hit during the quiet window is queued for an afterglow burst.
+  if (finaleBloomUntil) { finaleBloomUntil = 0; updateMaster(); }
+  pending.clear();
+  for (const voice of voices) {
+    try { voice.gain.disconnect(); } catch { /* Already released. */ }
+    for (const source of voice.sources) { try { source.stop(); source.disconnect(); } catch { /* Already ended. */ } }
+  }
+  voices.clear();
+  ramp(effects.gain, 0, ctx.currentTime, .008);
+  ramp(ambienceBus.gain, 0, ctx.currentTime, .008);
+  updatePulse();
+  let source: AudioBufferSourceNode | null = null, level: GainNode | null = null;
+  try {
+    if (!heartbeatBuffer) {
+      heartbeatBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .8), ctx.sampleRate);
+      const samples = heartbeatBuffer.getChannelData(0);
+      // Two soft, locally synthesized thumps followed by space. The small
+      // upper partial lets phone speakers suggest a pulse without louder bass.
+      for (let index = 0; index < samples.length; index++) {
+        const time = index / ctx.sampleRate;
+        let value = 0;
+        for (const [onset, weight] of [[.018, .9], [.158, .54]]) {
+          const age = time - onset;
+          if (age >= 0 && age < .2) value += (Math.sin(age * Math.PI * 2 * 67) + .2 * Math.sin(age * Math.PI * 2 * 134)) * Math.exp(-age * 31) * Math.min(1, age / .008) * weight;
+        }
+        samples[index] = value;
+      }
+    }
+    source = ctx.createBufferSource(); level = ctx.createGain();
+    source.buffer = heartbeatBuffer; source.loop = true; level.gain.value = .045;
+    source.connect(level).connect(master); source.start();
+    heartbeat = { source, level };
+  } catch {
+    try { source?.stop(); source?.disconnect(); level?.disconnect(); } catch { /* Partial construction. */ }
+    // Browsers without a working buffer source still get the quiet window.
+  }
+}
+
+/** The normal scene delivery cue is the sole source of the final three notes. */
+export function completeFinale() {
+  const revealed = finaleApproach;
+  setFinaleApproach(false);
+  if (revealed && context?.state === 'running' && enabled && !backgrounded) {
+    finaleBloomUntil = context.currentTime + 1.1;
+    updateMaster();
+  }
+}
+
 /** Backgrounding discards transient sounds and suspends the actual audio clock. */
 export function setAudioBackground(value: boolean) {
   backgrounded = value;
+  if (value) finaleBloomUntil = 0;
+  if (value) setFinaleApproach(false);
   if (!value || !context) return;
   pending.clear(); lastPlayed.clear();
   for (const voice of voices) {
@@ -335,7 +421,7 @@ export async function activateAudio(): Promise<void> {
 }
 
 export function sound(kind: string, pan = 0) {
-  if (!enabled || backgrounded || !SOUNDS[kind]) return;
+  if (!enabled || backgrounded || finaleApproach || !SOUNDS[kind]) return;
   const ctx = ensureGraph(); if (!ctx) return;
   if (ctx.state === 'running') { play(kind, pan); return; }
   const priority = PRIORITY[kind] ?? 0;
@@ -357,6 +443,8 @@ export function audioDiagnostics() {
     masterGain: master?.gain.value ?? 0, ambienceGain: ambienceBus?.gain.value ?? 0,
     ducked, duckGain: ducked ? .4 : 1, battleIntensity, deliveryStage,
     pulseSources: pulse?.sources.length ?? 0, pulseGain: pulse?.level.gain.value ?? 0,
+    finaleApproach, finaleSources: heartbeat ? 1 : 0, effectsGain: effects?.gain.value ?? 0,
+    finaleBloomRemaining: Math.max(0, finaleBloomUntil - (context?.currentTime ?? 0)),
     compressor: !!compressor
   };
 }

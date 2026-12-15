@@ -1,7 +1,7 @@
 import type { UpgradeId } from './simulation.ts';
 
 export type FocusId = 'free' | 'storm' | 'frost' | 'solar';
-export type BoonId = 'tea' | 'lesson' | 'supply' | 'reroll';
+export type BoonId = 'tea' | 'lesson' | 'supply' | 'reroll' | 'parcel';
 export type Site = { id: number; kind: 'spring' | 'observatory'; x: number; y: number; progress: number; claimed: boolean };
 export type Adventure = {
   id: string; focus: FocusId; sites: Site[]; pendingSite: number | null; boonChoices: BoonId[];
@@ -18,10 +18,11 @@ export const BOONS: Record<BoonId, Entry> = {
   tea: { name: '煮一盏月露茶', description: '生命上限 +1，立即恢复3点生命。', icon: '♡', color: '#ffadbb' },
   lesson: { name: '读一封星光信', description: '获得当前升级所需经验的65%（向上取整）。', icon: '✉', color: '#95d9ff' },
   supply: { name: '收下补给邮袋', description: '立即获得12点灯塔货物。', icon: '✦', color: '#ffd88b' },
-  reroll: { name: '再问一次星空', description: '本次夜行的强化重抽次数 +1，最多保留4次。', icon: '↻', color: '#c2b4ff' }
+  reroll: { name: '再问一次星空', description: '本次夜行的强化重抽次数 +1，最多保留4次。', icon: '↻', color: '#c2b4ff' },
+  parcel: { name: '接下发光邮包', description: '立即获得20点货物；接下来刷新的3只普通夜兽将精英化。可以放下邮包，安全离开。', icon: '✧', color: '#efb27d' }
 };
 export function focusSkillIds(focus: FocusId): UpgradeId[] { return [...FOCUSES[focus].skills]; }
-export const siteChoiceIds = (kind: Site['kind']): BoonId[] => kind === 'spring' ? ['tea', 'lesson', 'supply'] : ['reroll', 'lesson', 'supply'];
+export const siteChoiceIds = (kind: Site['kind']): BoonId[] => kind === 'spring' ? ['tea', 'lesson', 'supply'] : ['reroll', 'lesson', 'supply', 'parcel'];
 let uniqueRunCounter = 0;
 export function createAdventure(seed: number, options: { focus?: FocusId; runId?: string } = {}): Adventure {
   let random = seed >>> 0;

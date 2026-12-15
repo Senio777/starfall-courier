@@ -62,7 +62,7 @@ async (page) => {
     await app.waitForFunction(() => !document.querySelector('#result-menu').disabled);
     const book = await app.evaluate(() => window.__starfall.nightbook());
     check(JSON.stringify(book.letterReplies.ember) === JSON.stringify(['full', 'quiet', 'critical']), 'confirmed victory keeps exactly the three recipient responses');
-    await app.locator('#result-menu').tap(); await app.locator('#journal-open').tap();
+    await app.locator('#result-menu').tap(); if (!await app.locator('#journal-open').isVisible()) await app.locator('#postoffice-open').tap(); await app.locator('#journal-open').tap();
     await app.locator('.collected-letter:not([data-locked]) summary').tap();
     const letter = await app.locator('.collected-letter:not([data-locked])').innerText();
     check(['先在灯下坐一会', '邻家的窗也能亮', '稳稳放下'].every(text => letter.includes(text)), 'the collected letter contains this player’s actual recipient replies');
